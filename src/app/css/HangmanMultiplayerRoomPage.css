@@ -1,0 +1,39 @@
+h6.gameRoomTitle {
+  margin-left: auto;
+  margin-right: auto;
+  display: table;
+}
+
+img.room {
+    display: block;
+    width: 90px;
+    height: 150px;
+    margin-bottom: 20px;
+    margin-left: 20px;
+    margin-right: 20px;
+    border-radius: 20px;
+}
+
+label#slide1 {
+  margin-bottom: 40px;
+}
+
+.rowRooms.row {
+    overflow-y: scroll;
+    background-color: #e3e3e378;
+    margin-top: 10px;
+    margin-bottom: 50px;
+    height: 450px;
+}
+
+.rowButtonCreateRoom {
+  margin-top: 10px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 10px;
+}
+
+button.btn.btn-lg.btn-secondary.createRoom {
+  border-radius: 30px;
+  font-size: 10px;
+}

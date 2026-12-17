@@ -1,0 +1,110 @@
+body {
+    background: #dde1e7;
+}
+
+button.send-button {
+    margin-bottom: 30px;
+    border-radius: 25px;
+    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+    border: none;
+    outline: none;
+    background: none;
+    font-size: 18px;
+    color: #555;
+    padding: 10px 10px 10px 10px;
+}
+
+input.input-message {
+    margin-bottom: 30px;
+    border-radius: 25px;
+    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
+    border: none;
+    outline: none;
+    background: none;
+    font-size: 18px;
+    color: #555;
+    padding: 10px 10px 10px 10px;
+}
+
+.chat-box {
+    background: #dde1e7;
+    margin-top: 100px;
+    padding: 10px;
+    border-radius: 40px;
+    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
+}
+
+.chat-content {
+    background: #dde1e7;
+    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+    border-radius: 10px;
+    margin: 10%;
+    width: 400px;
+    height: 250px;
+    margin-bottom: 20px;
+}
+
+.scrollbar {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    margin-right: 2px;
+    height: 225px;
+    position: relative;
+    top: 10px;
+    overflow-y: auto;
+}
+
+.member-list {
+    border-style: solid;
+}
+
+.message-data-other {
+    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+    word-wrap: break-word;
+    width: 200px;
+    background: none;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.message-data-me {
+    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
+    word-wrap: break-word;
+    width: 200px;
+    background: none;
+    border-radius: 10px;
+    padding: 10px;
+}
+  
+  
+.avatar.self {
+    color: #1818185c;
+}
+  
+.avatar {
+    color: #1818185c;
+}
+  
+li.message.self {
+    margin-top: 20px;
+    font-size: 11px;
+}
+  
+li.message.false {
+    margin-top: 20px;
+    font-size: 11px;
+    width: 200px;
+}
+  
+label#slide1 {
+    margin-bottom: 100px;
+}
+
+.send-message {
+    width: 400px;
+    margin-left: 80px;
+}
+
+button.send-button {
+    margin: 10px;
+}

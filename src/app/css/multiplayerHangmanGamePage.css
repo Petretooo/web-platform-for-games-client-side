@@ -1,0 +1,11 @@
+button.chatButtonShow {
+    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+    border: none;
+    outline: none;
+    background: none;
+    height: 30px;
+    position: relative;
+    top: 505px;
+    right: -42px;
+    border-radius: 20px;
+}
