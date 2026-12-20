@@ -8,36 +8,53 @@ import tictactoe from "../../img/tictactoe.jpeg";
 import dotsAndBoxes from "../../img/dotAndBoxes.png";
 
 const Home = () => {
-  const [selectedIndex, setSelectedIndex] = React.useState(0);
+  // Remember the selected card across navigation (e.g. going back from a
+  // game page) so the carousel does not always reset to Hangman.
+  const [selectedIndex, setSelectedIndex] = React.useState(() => {
+    try {
+      const saved = parseInt(localStorage.getItem("home-selected-game"), 10);
+      return [0, 1, 2].includes(saved) ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
   const history = useHistory();
 
-  const openHangman = () => {
-    if (selectedIndex === 0) {
-      history.push("/hangman");
+  const routes = ["/hangman", "/dotsandboxes", "/tictactoe"];
+
+  // First click on a card slides it to the center; clicking the centered
+  // card again navigates to its game page.
+  const handleCardClick = (index) => {
+    if (selectedIndex === index) {
+      history.push(routes[index]);
+    } else {
+      check(index);
     }
   };
 
-  const openDotsAndBoxes = () => {
-    if (selectedIndex === 1) {
-      history.push("/dotsandboxes");
+  const check = (index) => {
+    setSelectedIndex(index);
+    try {
+      localStorage.setItem("home-selected-game", String(index));
+    } catch {
+      // Storage unavailable (private mode etc.) - selection still works in-memory.
     }
   };
-
-  const openTicTacToe = () => {
-    if (selectedIndex === 2) {
-      history.push("/tictactoe");
-    }
-  };
-
-  const check = (index) => setSelectedIndex(index);
 
   return (
     <div>
       <AppNavbar />
-      <div className="mt-5">
-        <div className="flex flex-wrap sm:-m-4 -mx-4 -mb-10 -mt-4">
-          <div className="md:w-2/4 md:mb-0 mb-6 flex flex-col text-center items-center">
-            <section
+      <div
+        className="mt-5"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "calc(100vh - 120px)",
+        }}
+      >
+        <div>
+          <section
               id="slider"
               className="w-16 h-20 inline-flex items-center justify-center mb-5 flex-shrink-0"
             >
@@ -46,54 +63,50 @@ const Home = () => {
                 name="slider"
                 id="s1"
                 checked={selectedIndex === 0}
-                onClick={() => check(0)}
+                onChange={() => check(0)}
               />
               <input
                 type="radio"
                 name="slider"
                 id="s2"
                 checked={selectedIndex === 1}
-                onClick={() => check(1)}
+                onChange={() => check(1)}
               />
               <input
                 type="radio"
                 name="slider"
                 id="s3"
                 checked={selectedIndex === 2}
-                onClick={() => check(2)}
+                onChange={() => check(2)}
               />
-              <label htmlFor="s1" id="slide1">
+              <label htmlFor="s1" id="slide1" onClick={() => handleCardClick(0)}>
                 <img
                   className="fea"
                   src={hangman}
                   height="100%"
                   width="100%"
                   alt="Hangman game"
-                  onClick={openHangman}
                 />
               </label>
-              <label htmlFor="s2" id="slide2">
+              <label htmlFor="s2" id="slide2" onClick={() => handleCardClick(1)}>
                 <img
                   className="fea"
                   src={dotsAndBoxes}
                   height="100%"
                   width="100%"
                   alt="Dots and Boxes game"
-                  onClick={openDotsAndBoxes}
                 />
               </label>
-              <label htmlFor="s3" id="slide3">
+              <label htmlFor="s3" id="slide3" onClick={() => handleCardClick(2)}>
                 <img
                   className="fea"
                   src={tictactoe}
                   height="100%"
                   width="100%"
                   alt="Tic-Tac-Toe game"
-                  onClick={openTicTacToe}
                 />
               </label>
             </section>
-          </div>
         </div>
       </div>
     </div>
