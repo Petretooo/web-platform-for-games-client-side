@@ -6,9 +6,10 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-test("renders the home page game cards", () => {
+test("renders the home page game cards", async () => {
   render(<App />);
-  expect(screen.getByAltText("Hangman game")).toBeInTheDocument();
+  // Home is React.lazy, so wait for its chunk to resolve.
+  expect(await screen.findByAltText("Hangman game")).toBeInTheDocument();
   expect(screen.getByAltText("Dots and Boxes game")).toBeInTheDocument();
   expect(screen.getByAltText("Tic-Tac-Toe game")).toBeInTheDocument();
 });

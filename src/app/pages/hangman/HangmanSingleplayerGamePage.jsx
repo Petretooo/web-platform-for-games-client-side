@@ -12,8 +12,8 @@ import hangmanThree from "../../img/hangmanThree.png";
 import hangmanFour from "../../img/hangmanFour.png";
 import hangmanFive from "../../img/hangmanFive.png";
 import hangmanSix from "../../img/hangmanSix.png";
-import "../../css/wrapperHangman.css";
-import "../../css/gamePage.css";
+import "../../css/pages/wrapperHangman.css";
+import "../../css/pages/gamePage.css";
 
 const HangmanSingleplayerGamePage = () => {
   const [imageHangman, setImageHangman] = useState(hangmanOne);
@@ -49,13 +49,13 @@ const HangmanSingleplayerGamePage = () => {
       });
     });
 
-    GAMES.hangman.gameService.getCurrentGameAlphabet(params.gameId).then(
-      (currentLetters) => setCurrentLetters(currentLetters)
-    );
+    GAMES.hangman.gameService
+      .getCurrentGameAlphabet(params.gameId)
+      .then((currentLetters) => setCurrentLetters(currentLetters));
 
-    GAMES.hangman.gameService.getUsedLetters(params.gameId).then((usedLetters) =>
-      setUsedLetters(usedLetters)
-    );
+    GAMES.hangman.gameService
+      .getUsedLetters(params.gameId)
+      .then((usedLetters) => setUsedLetters(usedLetters));
   };
 
   const checkImage = () => {
@@ -85,9 +85,7 @@ const HangmanSingleplayerGamePage = () => {
   };
 
   const updateGame = (letter) => {
-    GAMES.hangman.gameService.updateGame(params.gameId, letter).then(() =>
-      fetchData()
-    );
+    GAMES.hangman.gameService.updateGame(params.gameId, letter).then(() => fetchData());
   };
 
   return (
@@ -130,11 +128,7 @@ const HangmanSingleplayerGamePage = () => {
                   </h3>
                 </Row>
                 <Row className="rowImage">
-                  <img
-                    className="imageGameRow"
-                    src={imageHangman}
-                    alt="hangman"
-                  />
+                  <img className="imageGameRow" src={imageHangman} alt="hangman" />
                 </Row>
               </Col>
             )}
@@ -145,7 +139,7 @@ const HangmanSingleplayerGamePage = () => {
         <ResultPopup
           result="lost"
           show={loserPopup}
-          homePath="/hangman"
+          homePath={GAMES.hangman.homeRoute}
           word={game.currentWord}
         />
       )}
@@ -153,7 +147,7 @@ const HangmanSingleplayerGamePage = () => {
         <ResultPopup
           result="won"
           show={winnerPopup}
-          homePath="/hangman"
+          homePath={GAMES.hangman.homeRoute}
           word={game.currentWord}
         />
       )}

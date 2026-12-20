@@ -1,6 +1,7 @@
 import React from "react";
 import { Redirect, Route } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
+import { ROUTES } from "../constants/routes";
 
 // Accepts either `component` (rendered with the route props) or `render`
 // (called with the route props), so routes that need extra props - e.g.
@@ -17,7 +18,7 @@ const AuthRoute = ({ component: Component, render: renderProp, ...rest }) => {
             <Component {...props} />
           )
         ) : (
-          <Redirect to="/signin" />
+          <Redirect to={ROUTES.SIGNIN} />
         )
       }
     />

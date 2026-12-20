@@ -1,12 +1,9 @@
-import axios from "axios";
-
-const getGameStatsByGameId = "/api/v1/game/stats/";
+import apiClient from "./apiClient";
+import { API } from "../constants/api";
 
 class GameStatsService {
   async getGameStatsId(gameId) {
-    return await axios
-      .get(getGameStatsByGameId + gameId)
-      .then((res) => res.data);
+    return await apiClient.get(`${API.GAME_STATS}/${gameId}`).then((res) => res.data);
   }
 }
 

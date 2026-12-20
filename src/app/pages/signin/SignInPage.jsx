@@ -4,7 +4,8 @@ import { useHistory } from "react-router-dom";
 import { Container } from "reactstrap";
 import { Form, Alert, FormGroup, Label, Row, Col } from "reactstrap";
 import AuthenticationService from "../../services/AuthenticationService";
-import "../../css/signIn.css";
+import { ROUTES } from "../../constants/routes";
+import "../../css/pages/signIn.css";
 
 const SignIn = () => {
   const [username, setUsername] = useState("");
@@ -33,13 +34,11 @@ const SignIn = () => {
 
     AuthenticationService.signin(username, password).then(
       () => {
-        history.push("/");
+        history.push(ROUTES.ROOT);
       },
       (error) => {
-        setError(
-          "Can not signin successfully ! Please check username/password again"
-        );
-      }
+        setError("Can not signin successfully ! Please check username/password again");
+      },
     );
   };
 

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal } from "react-bootstrap";
 
-import "../../css/popup.css";
+import "../../css/components/popup.css";
 
 const GameRoomJoinPopup = ({
   room,
@@ -29,10 +29,7 @@ const GameRoomJoinPopup = ({
       setShowLobbyPopup(true);
       setShowModal(false);
     } else if (room.firstUser != null && room.secondUser != null) {
-      if (
-        room.firstUser.userId === user.userId ||
-        room.secondUser.userId === user.userId
-      ) {
+      if (room.firstUser.userId === user.userId || room.secondUser.userId === user.userId) {
         setShowLobbyPopup(true);
       } else {
         setShowApoligizeModel(true);
@@ -54,9 +51,7 @@ const GameRoomJoinPopup = ({
         <Modal.Header className="modal-popup" closeButton>
           <Modal.Title>Room's name: {room.gameRoomName}</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="modal-popup">
-          Do you want to join this room?
-        </Modal.Body>
+        <Modal.Body className="modal-popup">Do you want to join this room?</Modal.Body>
         <Modal.Footer>
           <button className="pop-up-buttons" onClick={handleClose}>
             Close

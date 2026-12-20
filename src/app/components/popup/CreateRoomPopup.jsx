@@ -2,40 +2,28 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
 import AuthenticationService from "../../services/AuthenticationService";
-import "../../css/popup.css";
+import "../../css/components/popup.css";
 
 // One create-room popup for every game, driven by the per-game config
 // entry (see config/games.js). The created room is reported through
 // onRoomCreated so the caller can append it to its room list.
-const CreateRoomPopup = ({
-  game,
-  showCreateRoomPopup,
-  setShowCreateRoomPopup,
-  onRoomCreated,
-}) => {
+const CreateRoomPopup = ({ game, showCreateRoomPopup, setShowCreateRoomPopup, onRoomCreated }) => {
   const [gameRoomName, setGameRoomName] = useState("");
   const handleClose = () => setShowCreateRoomPopup(false);
 
   const createGameRoom = (event) => {
     event.preventDefault();
     const fetchedUser = AuthenticationService.getCurrentUser();
-    game.roomService
-      .postGameRoom(gameRoomName, fetchedUser.userId)
-      .then((res) => {
-        if (onRoomCreated) {
-          onRoomCreated(res);
-        }
-      });
+    game.roomService.postGameRoom(gameRoomName, fetchedUser.userId).then((res) => {
+      if (onRoomCreated) {
+        onRoomCreated(res);
+      }
+    });
   };
 
   return (
     <>
-      <Modal
-        show={showCreateRoomPopup}
-        onHide={handleClose}
-        backdrop="static"
-        keyboard={false}
-      >
+      <Modal show={showCreateRoomPopup} onHide={handleClose} backdrop="static" keyboard={false}>
         <Modal.Header closeButton>
           <Modal.Title>Create room</Modal.Title>
         </Modal.Header>

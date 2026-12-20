@@ -3,10 +3,15 @@ import tictactoeImage from "../img/tictactoe.jpeg";
 import dotsAndBoxesImage from "../img/dotAndBoxes.png";
 import { createGameRoomService } from "../services/gameRoomServiceFactory";
 import { createGameService } from "../services/gameServiceFactory";
+import { gamesApi, multiplayerApi } from "../constants/api";
+import { gameHomeRoute } from "../constants/routes";
+import { wsPathFor } from "../constants/websocket";
 
 // Single source of truth for the three games. Popups, room pages and the
 // multiplayer game pages take a `game` entry from here instead of
 // hard-coding routes, WebSocket paths, API bases or images per copy.
+// Routes, API bases and WebSocket paths all derive from the game slug
+// via constants/, so a new game is one entry here.
 //
 //   key        - short slug used in WebSocket destinations
 //                (e.g. /app/message/hangman/..., /hangman/<roomId>)
@@ -16,47 +21,41 @@ import { createGameService } from "../services/gameServiceFactory";
 //   gameApi    - single-player game API base (game service)
 //   image/alt  - room-list thumbnail
 //   roomService / gameService - built once from the factories above
+const defineGame = ({ key, name, image, alt, hangmanExtras = false }) => ({
+  key,
+  name,
+  homeRoute: gameHomeRoute(key),
+  wsPath: wsPathFor(key),
+  baseApi: multiplayerApi(key),
+  gameApi: gamesApi(key),
+  image,
+  alt,
+  roomService: createGameRoomService(multiplayerApi(key), {
+    hangmanExtras,
+  }),
+  gameService: createGameService(gamesApi(key), { hangmanExtras }),
+});
+
 export const GAMES = {
-  hangman: {
+  hangman: defineGame({
     key: "hangman",
     name: "Hangman",
-    homeRoute: "/hangman",
-    wsPath: "/hangman-ws",
-    baseApi: "/api/v1/multiplayer/hangman",
-    gameApi: "/api/v1/games/hangman",
     image: hangmanImage,
     alt: "Hangman game",
-    roomService: createGameRoomService("/api/v1/multiplayer/hangman", {
-      hangmanExtras: true,
-    }),
-    gameService: createGameService("/api/v1/games/hangman", {
-      hangmanExtras: true,
-    }),
-  },
-  tictactoe: {
+    hangmanExtras: true,
+  }),
+  tictactoe: defineGame({
     key: "tictactoe",
     name: "Tic-Tac-Toe",
-    homeRoute: "/tictactoe",
-    wsPath: "/tictactoe-ws",
-    baseApi: "/api/v1/multiplayer/tictactoe",
-    gameApi: "/api/v1/games/tictactoe",
     image: tictactoeImage,
     alt: "Tic-Tac-Toe game",
-    roomService: createGameRoomService("/api/v1/multiplayer/tictactoe"),
-    gameService: createGameService("/api/v1/games/tictactoe"),
-  },
-  dotsandboxes: {
+  }),
+  dotsandboxes: defineGame({
     key: "dotsandboxes",
     name: "Dots and Boxes",
-    homeRoute: "/dotsandboxes",
-    wsPath: "/dotsandboxes-ws",
-    baseApi: "/api/v1/multiplayer/dotsandboxes",
-    gameApi: "/api/v1/games/dotsandboxes",
     image: dotsAndBoxesImage,
     alt: "Dots and Boxes game",
-    roomService: createGameRoomService("/api/v1/multiplayer/dotsandboxes"),
-    gameService: createGameService("/api/v1/games/dotsandboxes"),
-  },
+  }),
 };
 
 export const GAME_KEYS = Object.keys(GAMES);

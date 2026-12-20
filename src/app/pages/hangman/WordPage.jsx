@@ -2,10 +2,9 @@ import React, { useEffect, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useHistory } from "react-router-dom";
 import WordService from "../../services/WordService";
-import "bootstrap/dist/css/bootstrap.css";
-import "bootstrap/dist/css/bootstrap.min.css";
+import { ROUTES } from "../../constants/routes";
 
-import "../../css/wordPage.css";
+import "../../css/pages/wordPage.css";
 
 const WordComponent = () => {
   const [words, setWords] = useState([]);
@@ -41,8 +40,8 @@ const WordComponent = () => {
   };
 
   const changePage = (e) => {
-    Array.from(document.getElementsByClassName("activePageButton")).forEach(
-      (element) => element.classList.remove("activePageButton")
+    Array.from(document.getElementsByClassName("activePageButton")).forEach((element) =>
+      element.classList.remove("activePageButton"),
     );
 
     e.target.classList.add("activePageButton");
@@ -50,7 +49,7 @@ const WordComponent = () => {
     renderPages();
     setPage(e.target.value);
     history.push({
-      pathname: "/words",
+      pathname: ROUTES.WORDS,
       search: "?page=" + e.target.value,
     });
   };
@@ -60,15 +59,10 @@ const WordComponent = () => {
     for (let i = 1; i <= pageCount; i++) {
       pages.push(
         <li className="page-item">
-          <button
-            className="page-link"
-            value={i}
-            onClick={(e) => changePage(e)}
-            type="button"
-          >
+          <button className="page-link" value={i} onClick={(e) => changePage(e)} type="button">
             {i}
           </button>
-        </li>
+        </li>,
       );
     }
 
@@ -123,10 +117,7 @@ const WordComponent = () => {
                     <td>{word.wordName}</td>
                     <td>{word.levelDifficulty}</td>
                     <td>
-                      <button
-                        className="deleteWordButton"
-                        onClick={() => remove(word.wordName)}
-                      >
+                      <button className="deleteWordButton" onClick={() => remove(word.wordName)}>
                         Delete
                       </button>
                     </td>

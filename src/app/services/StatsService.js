@@ -1,14 +1,13 @@
-import axios from "axios";
-
-const getAll = "/api/v1/stats";
+import apiClient from "./apiClient";
+import { API } from "../constants/api";
 
 class StatsService {
   async getAllStats() {
-    return await axios.get(getAll).then((res) => res.data);
+    return await apiClient.get(API.STATS).then((res) => res.data);
   }
 
   async getAllStatsByTitle(title) {
-    return await axios.get(`${getAll}/${title}`).then((res) => res.data);
+    return await apiClient.get(`${API.STATS}/${title}`).then((res) => res.data);
   }
 }
 

@@ -12,7 +12,8 @@ import {
 import { Link } from "react-router-dom";
 import { withRouter, useHistory } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
-import "../css/appNavbar.css";
+import { ROUTES, gameHomeRoute } from "../constants/routes";
+import "../css/components/appNavbar.css";
 
 const AppNavbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,7 +28,6 @@ const AppNavbar = () => {
 
     if (user) {
       const roles = [];
-      // localStorage.removeItem("user");
       user.authorities.forEach((authority) => {
         roles.push(authority.authority);
       });
@@ -41,7 +41,7 @@ const AppNavbar = () => {
 
   const signOut = () => {
     AuthenticationService.signOut();
-    history.push("/home");
+    history.push(ROUTES.HOME);
     history.go(0);
   };
 
@@ -51,33 +51,33 @@ const AppNavbar = () => {
 
   return (
     <Navbar className="nav-component">
-      <NavbarBrand className="logo" tag={Link} to="/home">
+      <NavbarBrand className="logo" tag={Link} to={ROUTES.HOME}>
         Web gaming platform
       </NavbarBrand>
       <Nav>
-        <NavLink className="nav-links-central" href="/home">
+        <NavLink className="nav-links-central" href={ROUTES.HOME}>
           Home
         </NavLink>
-        <NavLink className="nav-links-central" href="/stats">
+        <NavLink className="nav-links-central" href={ROUTES.STATS}>
           Stats
         </NavLink>
         {showUser && (
-          <NavLink className="nav-links-central" href="/hangman">
+          <NavLink className="nav-links-central" href={ROUTES.HANGMAN}>
             Hangman
           </NavLink>
         )}
         {showUser && (
-          <NavLink className="nav-links-central" href="/tictactoe">
+          <NavLink className="nav-links-central" href={gameHomeRoute("tictactoe")}>
             Tic-Tac-Toe
           </NavLink>
         )}
         {showUser && (
-          <NavLink className="nav-links-central" href="/dotsandboxes">
+          <NavLink className="nav-links-central" href={gameHomeRoute("dotsandboxes")}>
             Dots and boxes
           </NavLink>
         )}
         {showAdmin && (
-          <NavLink className="nav-links-central" href="/admin">
+          <NavLink className="nav-links-central" href={ROUTES.ADMIN}>
             Admin
           </NavLink>
         )}
@@ -86,7 +86,7 @@ const AppNavbar = () => {
       {login ? (
         <Nav>
           <NavbarText className="welcome-message">Welcome, </NavbarText>
-          <NavLink className="userlink" href="/profile">
+          <NavLink className="userlink" href={ROUTES.PROFILE}>
             {username}
           </NavLink>
           <NavLink className="endlinks" href="#" onClick={signOut}>
@@ -95,10 +95,10 @@ const AppNavbar = () => {
         </Nav>
       ) : (
         <Nav>
-          <NavLink className="endlinks" href="/signin">
+          <NavLink className="endlinks" href={ROUTES.SIGNIN}>
             Sign In
           </NavLink>
-          <NavLink className="endlinks" href="/signup">
+          <NavLink className="endlinks" href={ROUTES.SIGNUP}>
             Sign Up
           </NavLink>
         </Nav>

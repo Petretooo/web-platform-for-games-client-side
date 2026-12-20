@@ -1,5 +1,5 @@
-import axios from "axios";
-import { handleApiError } from "./apiError";
+import apiClient from "./apiClient";
+import { alphabetApi } from "../constants/api";
 
 // One factory for the three per-game services (Hangman, Tic-Tac-Toe,
 // Dots and Boxes). They differ only in their base path, plus Hangman which
@@ -9,42 +9,32 @@ import { handleApiError } from "./apiError";
 // Return shapes match the services they replace: getAllGames / getGameById
 // (and the Hangman extras) resolve to `response.data`, while postGame and
 // updateGame resolve to the full axios response. Failures reject with the
-// normalized error from apiError (see handleApiError).
+// normalized error from apiError, via apiClient's response interceptor.
 export function createGameService(gameApi, { hangmanExtras = false } = {}) {
   const service = {
     getAllGames() {
-      return axios.get(gameApi).then((res) => res.data).catch(handleApiError);
+      return apiClient.get(gameApi).then((res) => res.data);
     },
 
     getGameById(id) {
-      return axios
-        .get(`${gameApi}/${id}`)
-        .then((res) => res.data)
-        .catch(handleApiError);
+      return apiClient.get(`${gameApi}/${id}`).then((res) => res.data);
     },
 
     postGame(username) {
       const url = hangmanExtras ? `${gameApi}/create/${username}` : gameApi;
-      return axios.post(url).catch(handleApiError);
+      return apiClient.post(url);
     },
   };
 
   if (hangmanExtras) {
     // The alphabet endpoint is global, not scoped under the game API.
     service.getCurrentGameAlphabet = (id) =>
-      axios
-        .get(`/api/v1/alphabet/${id}`)
-        .then((response) => response.data)
-        .catch(handleApiError);
+      apiClient.get(alphabetApi(id)).then((response) => response.data);
 
     service.getUsedLetters = (id) =>
-      axios
-        .get(`${gameApi}/letters/${id}`)
-        .then((response) => response.data)
-        .catch(handleApiError);
+      apiClient.get(`${gameApi}/letters/${id}`).then((response) => response.data);
 
-    service.updateGame = (id, letter) =>
-      axios.put(`${gameApi}/${id}?letter=${letter}`).catch(handleApiError);
+    service.updateGame = (id, letter) => apiClient.put(`${gameApi}/${id}?letter=${letter}`);
   }
 
   return service;

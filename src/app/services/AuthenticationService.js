@@ -1,25 +1,25 @@
-import axios from "axios";
-import { handleApiError } from "./apiError";
+import apiClient from "./apiClient";
+import { API } from "../constants/api";
+import { ROUTES } from "../constants/routes";
+import { STORAGE_KEYS } from "../constants/storageKeys";
+import { getStoredJson, removeItem, setStoredJson } from "../utils/storage";
 
 class AuthenticationService {
   signin = (username, password) => {
-    return axios
-      .post("/api/auth/signin", { username, password })
-      .then((response) => {
-        if (response.data.accessToken) {
-          localStorage.setItem("user", JSON.stringify(response.data));
-        }
-        return response.data;
-      })
-      .catch(handleApiError);
+    return apiClient.post(API.AUTH_SIGNIN, { username, password }).then((response) => {
+      if (response.data.accessToken) {
+        setStoredJson(STORAGE_KEYS.USER, response.data);
+      }
+      return response.data;
+    });
   };
 
   signOut() {
-    localStorage.removeItem("user");
+    removeItem(STORAGE_KEYS.USER);
   }
 
   register = async (username, email, password) => {
-    return axios.post("/api/auth/signup", {
+    return apiClient.post(API.AUTH_SIGNUP, {
       username,
       email,
       password,
@@ -27,19 +27,15 @@ class AuthenticationService {
   };
 
   getCurrentUser() {
-    try {
-      return JSON.parse(localStorage.getItem("user"));
-    } catch (e) {
-      // Corrupt stored user: treat as signed out instead of crashing.
-      return null;
-    }
+    // Corrupt stored user: treat as signed out instead of crashing.
+    return getStoredJson(STORAGE_KEYS.USER);
   }
 
   checkAuthority(user) {
     if (!user) {
       // String.prototype.replace() returns a new string and navigates
       // nowhere; assign the href to actually redirect.
-      window.location.href = "/signin";
+      window.location.href = ROUTES.SIGNIN;
       return false;
     }
     return true;

@@ -14,9 +14,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import "bootstrap/dist/css/bootstrap.css";
-import "../../css/wrapperHangman.css";
-import "../../css/hangmanHomePage.css";
+import "../../css/pages/wrapperHangman.css";
+import "../../css/pages/hangmanHomePage.css";
 
 import StatsService from "../../services/StatsService";
 
@@ -30,24 +29,23 @@ const StatsPage = () => {
 
   useEffect(() => {
     StatsService.getAllStats().then((res) => {
-
       let hangmanMultiplayer = res.find(
-        (s) => s.gameTitle === "HANGMAN" && s.gameMode === "MULTIPLAYER"
+        (s) => s.gameTitle === "HANGMAN" && s.gameMode === "MULTIPLAYER",
       );
       setHangmanMultiplayer(hangmanMultiplayer);
 
       let hangmanSingleplayer = res.find(
-        (s) => s.gameTitle === "HANGMAN" && s.gameMode === "SINGLEPLAYER"
+        (s) => s.gameTitle === "HANGMAN" && s.gameMode === "SINGLEPLAYER",
       );
       setHangmanSingleplayer(hangmanSingleplayer);
 
       let tictacToeMultiplayer = res.find(
-        (s) => s.gameTitle === "TICTACTOE" && s.gameMode === "MULTIPLAYER"
+        (s) => s.gameTitle === "TICTACTOE" && s.gameMode === "MULTIPLAYER",
       );
       setTictactoeMultiplayer(tictacToeMultiplayer);
 
       let dotsAndBoxesMultiplayer = res.find(
-        (s) => s.gameTitle === "DOTSANDBOXES" && s.gameMode === "MULTIPLAYER"
+        (s) => s.gameTitle === "DOTSANDBOXES" && s.gameMode === "MULTIPLAYER",
       );
       setDotsAndBoxesMultiplayer(dotsAndBoxesMultiplayer);
     });

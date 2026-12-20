@@ -3,20 +3,14 @@ import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
 import { useHistory } from "react-router-dom";
 import { useStompConnection } from "../../hooks/useStompConnection";
-import "../../css/popup.css";
+import "../../css/components/popup.css";
+import { lobbyMessageDestination, lobbyTopicDestination } from "../../constants/websocket";
+import { multiplayerRoomRoute } from "../../constants/routes";
 
 // One lobby popup for every game, driven by the per-game config entry
 // (see config/games.js): the room service, WebSocket destinations and the
 // room route all derive from `game`.
-const GameLobbyPopup = ({
-  game,
-  room,
-  setRoom,
-  user,
-  showLobby,
-  setShowLobby,
-  setShowModal,
-}) => {
+const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, setShowModal }) => {
   const history = useHistory();
   const startedRef = useRef(false);
 
@@ -27,10 +21,7 @@ const GameLobbyPopup = ({
   const [otherStatus, setOtherStatus] = useState("");
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      subscribe(
-        `/${game.key}/public/lobby/${room.gameRoomId}`,
-        onMessageReceived
-      );
+      subscribe(lobbyTopicDestination(game.key, room.gameRoomId), onMessageReceived);
       userJoin();
     },
   });
@@ -44,7 +35,7 @@ const GameLobbyPopup = ({
   }, []);
 
   const userJoin = () => {
-    send(`/app/message/${game.key}/lobby/${room.gameRoomId}`, {
+    send(lobbyMessageDestination(game.key, room.gameRoomId), {
       senderUsername: user.username,
       senderStatus: "JOIN",
     });
@@ -60,7 +51,7 @@ const GameLobbyPopup = ({
   };
 
   const sendValue = (status) => {
-    send(`/app/message/${game.key}/lobby/${room.gameRoomId}`, {
+    send(lobbyMessageDestination(game.key, room.gameRoomId), {
       senderUsername: user.username,
       senderStatus: status,
     });
@@ -90,7 +81,7 @@ const GameLobbyPopup = ({
       setSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          history.push(`${game.homeRoute}/multiplayer/room/${room.gameRoomId}`);
+          history.push(multiplayerRoomRoute(game.key, room.gameRoomId));
           return 0;
         }
         return prev - 1;
@@ -108,12 +99,7 @@ const GameLobbyPopup = ({
 
   return (
     <>
-      <Modal
-        show={showLobby}
-        onHide={handleCloseLobby}
-        backdrop="static"
-        keyboard={false}
-      >
+      <Modal show={showLobby} onHide={handleCloseLobby} backdrop="static" keyboard={false}>
         <Modal.Header closeButton>
           <Modal.Title>Room name: {room.gameRoomName}</Modal.Title>
         </Modal.Header>
@@ -134,9 +120,7 @@ const GameLobbyPopup = ({
           )}
         </Modal.Body>
         <Modal.Footer>
-          {checkToStart() && (
-            <h6>The game is about to start after {seconds} seconds.</h6>
-          )}
+          {checkToStart() && <h6>The game is about to start after {seconds} seconds.</h6>}
           <button className="pop-up-buttons" onClick={handleCloseLobby}>
             Close
           </button>

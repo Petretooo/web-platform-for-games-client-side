@@ -7,8 +7,9 @@ import ResultPopup from "../../components/popup/ResultPopup";
 import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
+import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
-import "../../css/dotsAndBoxesGame.css";
+import "../../css/pages/dotsAndBoxesGame.css";
 
 const game = GAMES.dotsandboxes;
 
@@ -36,7 +37,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
       setUserData((prev) => ({ ...prev, connected: true }));
-      subscribe(`/${game.key}/${params.roomId}`, onMessageReceived);
+      subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
       userJoin();
     },
   });
@@ -125,7 +126,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
               style={{ zIndex: col, left: `${x - 5}px`, top: `${y - 5}px` }}
               data-box={ids}
             />
-          </>
+          </>,
         );
         ids++;
       }
@@ -145,7 +146,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const sendValue = (position) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    send(`/app/message/${game.key}/${params.roomId}`, {
+    send(gameMessageDestination(game.key, params.roomId), {
       senderId: fetchedUser.userId,
       message: position,
       status: "MESSAGE",
@@ -201,7 +202,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const userJoin = () => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    send(`/app/message/${game.key}/${params.roomId}`, {
+    send(gameMessageDestination(game.key, params.roomId), {
       senderId: fetchedUser.userId,
       status: "JOIN",
     });
@@ -244,27 +245,9 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         </Container>
       )}
 
-      {loserPopup && (
-        <ResultPopup
-          result="lost"
-          show={loserPopup}
-          homePath={game.homeRoute}
-        />
-      )}
-      {winnerPopup && (
-        <ResultPopup
-          result="won"
-          show={winnerPopup}
-          homePath={game.homeRoute}
-        />
-      )}
-      {drawPopup && (
-        <ResultPopup
-          result="draw"
-          show={drawPopup}
-          homePath={game.homeRoute}
-        />
-      )}
+      {loserPopup && <ResultPopup result="lost" show={loserPopup} homePath={game.homeRoute} />}
+      {winnerPopup && <ResultPopup result="won" show={winnerPopup} homePath={game.homeRoute} />}
+      {drawPopup && <ResultPopup result="draw" show={drawPopup} homePath={game.homeRoute} />}
     </>
   );
 };

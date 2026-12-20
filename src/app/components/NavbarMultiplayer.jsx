@@ -12,7 +12,8 @@ import {
 import { Link } from "react-router-dom";
 import { withRouter, useHistory } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
-import "../css/navbarStyle.css";
+import { ROUTES, gameHomeRoute } from "../constants/routes";
+import "../css/components/navbarStyle.css";
 
 const NavbarMultiplayer = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -41,7 +42,7 @@ const NavbarMultiplayer = () => {
 
   const signOut = () => {
     AuthenticationService.signOut();
-    history.push("/home");
+    history.push(ROUTES.HOME);
     history.go(0);
   };
 
@@ -51,22 +52,22 @@ const NavbarMultiplayer = () => {
 
   return (
     <Navbar color="dark" dark expand="md">
-      <NavbarBrand tag={Link} to="/home">
+      <NavbarBrand tag={Link} to={ROUTES.HOME}>
         Social gaming platform
       </NavbarBrand>
       <Nav className="mr-auto">
-        <NavLink href="/home">Home</NavLink>
+        <NavLink href={ROUTES.HOME}>Home</NavLink>
         {showUser && <NavLink href="/user">User</NavLink>}
-        {showUser && <NavLink href="/hangman">Hangman</NavLink>}
-        {showUser && <NavLink href="/dotsandboxes">Dots and boxes</NavLink>}
-        {showAdmin && <NavLink href="/admin">Admin</NavLink>}
+        {showUser && <NavLink href={ROUTES.HANGMAN}>Hangman</NavLink>}
+        {showUser && <NavLink href={gameHomeRoute("dotsandboxes")}>Dots and boxes</NavLink>}
+        {showAdmin && <NavLink href={ROUTES.ADMIN}>Admin</NavLink>}
       </Nav>
       <NavbarToggler onClick={toggle} />
       <Collapse isOpen={isOpen} navbar>
         {login ? (
           <Nav className="ml-auto">
             <NavbarText>Welcome, </NavbarText>
-            <NavLink className="profileLink" href="/profile">
+            <NavLink className="profileLink" href={ROUTES.PROFILE}>
               {username}
             </NavLink>
             <NavLink href="#" onClick={signOut}>
@@ -75,8 +76,8 @@ const NavbarMultiplayer = () => {
           </Nav>
         ) : (
           <Nav className="ml-auto">
-            <NavLink href="/signin">Sign In</NavLink>
-            <NavLink href="/signup">Sign Up</NavLink>
+            <NavLink href={ROUTES.SIGNIN}>Sign In</NavLink>
+            <NavLink href={ROUTES.SIGNUP}>Sign Up</NavLink>
           </Nav>
         )}
       </Collapse>

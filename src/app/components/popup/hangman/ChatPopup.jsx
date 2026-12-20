@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
 import ChatRoom from "../../ChatRoom";
 
-import "../../../css/chatPopup.css";
+import "../../../css/components/chatPopup.css";
 
 const ChatPopup = ({ showChatPopup, setShowChatPopup, username, roomId }) => {
   const handleClose = () => setShowChatPopup(false);
@@ -17,10 +17,7 @@ const ChatPopup = ({ showChatPopup, setShowChatPopup, username, roomId }) => {
         backdrop="static"
         keyboard={false}
       >
-        <Modal.Header
-          className="modal-header-chat-popup"
-          closeButton
-        ></Modal.Header>
+        <Modal.Header className="modal-header-chat-popup" closeButton></Modal.Header>
         <Modal.Body className="modal-body-chat-popup" closeButton>
           <div className="chatRoomPopup">
             <ChatRoom username={username} roomId={roomId} />

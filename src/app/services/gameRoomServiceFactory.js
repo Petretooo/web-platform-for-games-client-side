@@ -1,5 +1,4 @@
-import axios from "axios";
-import { handleApiError } from "./apiError";
+import apiClient from "./apiClient";
 
 // One factory for the three per-game room services (Hangman, Tic-Tac-Toe,
 // Dots and Boxes). They differ only in their base path, plus Hangman which
@@ -8,30 +7,27 @@ import { handleApiError } from "./apiError";
 //
 // Every method keeps the return shape of the service it replaces: most
 // resolve to `response.data`, while deleteGameRoom / updateGame /
-// addSecondPlayer resolve to the full axios response. Failures reject with
-// the normalized error from apiError (see handleApiError).
+// addSecondPlayer resolve to the full axios response. Failures reject
+// with the normalized error from apiError, via apiClient's response
+// interceptor.
 export function createGameRoomService(basePath, { hangmanExtras = false } = {}) {
   const service = {
     getGameRooms() {
-      return axios.get(basePath).then((res) => res.data).catch(handleApiError);
+      return apiClient.get(basePath).then((res) => res.data);
     },
 
     getGameRoomById(id) {
-      return axios
-        .get(`${basePath}/${id}`)
-        .then((res) => res.data)
-        .catch(handleApiError);
+      return apiClient.get(`${basePath}/${id}`).then((res) => res.data);
     },
 
     postGameRoom(gameRoomName, firstUserId) {
-      return axios
+      return apiClient
         .post(`${basePath}/create`, { gameRoomName, firstUserId })
-        .then((res) => res.data)
-        .catch(handleApiError);
+        .then((res) => res.data);
     },
 
     deleteGameRoom(id) {
-      return axios.delete(`${basePath}/${id}`).catch(handleApiError);
+      return apiClient.delete(`${basePath}/${id}`);
     },
 
     // Hangman passes a username (its room state is per-player); the other
@@ -40,46 +36,33 @@ export function createGameRoomService(basePath, { hangmanExtras = false } = {}) 
       const url = username
         ? `${basePath}/room/${roomId}/username/${username}`
         : `${basePath}/room/${roomId}`;
-      return axios.get(url).then((res) => res.data).catch(handleApiError);
+      return apiClient.get(url).then((res) => res.data);
     },
 
     joinGameRoom(gameRoomId, userId) {
-      return axios
-        .put(`${basePath}/join`, { gameRoomId, userId })
-        .then((res) => res.data)
-        .catch(handleApiError);
+      return apiClient.put(`${basePath}/join`, { gameRoomId, userId }).then((res) => res.data);
     },
 
     leaveGameRoom(gameRoomId, userId) {
-      return axios
-        .put(`${basePath}/leave`, { gameRoomId, userId })
-        .then((res) => res.data)
-        .catch(handleApiError);
+      return apiClient.put(`${basePath}/leave`, { gameRoomId, userId }).then((res) => res.data);
     },
   };
 
   if (hangmanExtras) {
     service.getUsedLetters = (roomId, username) =>
-      axios
+      apiClient
         .get(`${basePath}/room/letters/${roomId}/username/${username}`)
-        .then((response) => response.data)
-        .catch(handleApiError);
+        .then((response) => response.data);
 
     service.updateGame = (roomId, username, message) =>
-      axios
-        .put(
-          `${basePath}/room/try/${roomId}/username/${username}?letter=${message}`
-        )
-        .catch(handleApiError);
+      apiClient.put(`${basePath}/room/try/${roomId}/username/${username}?letter=${message}`);
 
     service.getCurrentGameAlphabet = (roomId, username) =>
-      axios
+      apiClient
         .get(`${basePath}/room/alphabet/${roomId}/username/${username}`)
-        .then((response) => response.data)
-        .catch(handleApiError);
+        .then((response) => response.data);
 
-    service.addSecondPlayer = (secondPlayer) =>
-      axios.get(`${basePath}/add`, { secondPlayer }).catch(handleApiError);
+    service.addSecondPlayer = (secondPlayer) => apiClient.get(`${basePath}/add`, { secondPlayer });
   }
 
   return service;

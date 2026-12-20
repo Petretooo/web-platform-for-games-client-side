@@ -1,33 +1,23 @@
-import axios from "axios";
+import apiClient from "./apiClient";
+import { API } from "../constants/api";
 
-// TEST SERVICE
-// Add a request interceptor
-axios.interceptors.request.use((config) => {
-  const user = JSON.parse(localStorage.getItem("user"));
-
-  if (user && user.accessToken) {
-    const token = "Bearer " + user.accessToken;
-    config.headers.Authorization = token;
-  }
-
-  return config;
-});
-
+// TEST SERVICE. The auth interceptor and error normalization live in
+// apiClient, so this service (like every other) just issues requests.
 class BackendService {
   async getAllHo() {
-    return await axios.get("/api/test/all");
+    return await apiClient.get(API.TEST_ALL);
   }
 
   async getUserBoard() {
-    return await axios.get("/api/test/user");
+    return await apiClient.get(API.TEST_USER);
   }
 
   async getPmBoard() {
-    return await axios.get("/api/test/pm");
+    return await apiClient.get(API.TEST_PM);
   }
 
   async getAdminBoard() {
-    return await axios.get("/api/test/admin");
+    return await apiClient.get(API.TEST_ADMIN);
   }
 }
 

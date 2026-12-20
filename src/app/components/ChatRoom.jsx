@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useStompConnection } from "../hooks/useStompConnection";
-import "../css/chat.css";
+import "../css/components/chat.css";
+import { WS_PATHS, chatMessageDestination, chatTopicDestination } from "../constants/websocket";
 
 const ChatRoom = ({ username, roomId }) => {
   const [publicChats, setPublicChats] = useState([]);
@@ -12,10 +13,10 @@ const ChatRoom = ({ username, roomId }) => {
     message: "",
   });
 
-  const { send, subscribe, connected } = useStompConnection("/chat-ws", {
+  const { send, subscribe, connected } = useStompConnection(WS_PATHS.CHAT, {
     onConnected: () => {
       setUserData((prev) => ({ ...prev, connected: true }));
-      subscribe(`/chatroom/${roomId}`, onMessageReceived);
+      subscribe(chatTopicDestination(roomId), onMessageReceived);
       userJoin();
     },
   });
@@ -26,7 +27,7 @@ const ChatRoom = ({ username, roomId }) => {
   }, []);
 
   const userJoin = () => {
-    send(`/app/message/${roomId}`, {
+    send(chatMessageDestination(roomId), {
       senderName: username,
       status: "JOIN",
     });
@@ -47,7 +48,7 @@ const ChatRoom = ({ username, roomId }) => {
   };
 
   const sendValue = () => {
-    send(`/app/message/${roomId}`, {
+    send(chatMessageDestination(roomId), {
       senderName: username,
       message: userData.message,
       status: "MESSAGE",
@@ -64,9 +65,7 @@ const ChatRoom = ({ username, roomId }) => {
               <ul className="chat-messages">
                 {publicChats.map((chat, index) => (
                   <li
-                    className={`message ${
-                      chat.senderName === userData.username && "self"
-                    }`}
+                    className={`message ${chat.senderName === userData.username && "self"}`}
                     key={index}
                   >
                     {chat.senderName !== username ? (

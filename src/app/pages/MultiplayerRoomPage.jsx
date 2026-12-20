@@ -7,7 +7,7 @@ import GameApologizePopup from "../components/popup/GameApologizePopup";
 import CreateRoomPopup from "../components/popup/CreateRoomPopup";
 import GameLobbyPopup from "../components/popup/GameLobbyPopup";
 import { useGameRoom } from "../hooks/useGameRoom";
-import "../css/MultiplayerRoomPage.css";
+import "../css/pages/MultiplayerRoomPage.css";
 
 // One room-list page for every game, driven by the per-game config entry
 // (see config/games.js): the room service, popups and thumbnail all come

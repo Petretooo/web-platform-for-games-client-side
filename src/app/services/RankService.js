@@ -1,15 +1,13 @@
-import axios from "axios";
-
-const getRankTopTen = "/api/v1/rank/topTen";
-const getRankTopMonth = "/api/v1/rank/topMonth";
+import apiClient from "./apiClient";
+import { API } from "../constants/api";
 
 class RankService {
   async getRankTopTen() {
-    return await axios.get(getRankTopTen).then((res) => res.data);
+    return await apiClient.get(API.RANK_TOP_TEN).then((res) => res.data);
   }
 
   async getRankTopMonth() {
-    return await axios.get(getRankTopMonth).then((res) => res.data);
+    return await apiClient.get(API.RANK_TOP_MONTH).then((res) => res.data);
   }
 }
 

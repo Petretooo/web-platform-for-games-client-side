@@ -9,13 +9,10 @@ const proxy = require("http-proxy-middleware");
 
 const GATEWAY_TARGET = "http://localhost:8080";
 
-// One SockJS/STOMP endpoint per multiplayer service (see the gateway route table).
-const WEBSOCKET_PATHS = [
-  "/dotsandboxes-ws",
-  "/hangman-ws",
-  "/tictactoe-ws",
-  "/chat-ws",
-];
+// One SockJS/STOMP endpoint per multiplayer service (see the gateway route
+// table). This file runs in Node (require), so it cannot import the ES
+// constants in src/app/constants/websocket.js - keep the two in sync.
+const WEBSOCKET_PATHS = ["/dotsandboxes-ws", "/hangman-ws", "/tictactoe-ws", "/chat-ws"];
 
 module.exports = function setupProxy(app) {
   WEBSOCKET_PATHS.forEach((path) => {
@@ -25,7 +22,7 @@ module.exports = function setupProxy(app) {
         changeOrigin: true,
         ws: true,
         logLevel: "warn",
-      })
+      }),
     );
   });
 };

@@ -6,10 +6,10 @@ import { Alert } from "react-bootstrap";
 
 import Authentication from "../../services/AuthenticationService";
 
-import "../../css/signUp.css";
+import "../../css/pages/signUp.css";
 
 const validEmailRegex = RegExp(
-  /^(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i
+  /^(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i,
 );
 
 const validateForm = (errors) => {
@@ -36,8 +36,7 @@ const SignUp = () => {
 
     switch (name) {
       case "username":
-        errors.username =
-          value.length < 5 ? "Username must be 5 characters long!" : "";
+        errors.username = value.length < 5 ? "Username must be 5 characters long!" : "";
         setUsername(value);
         break;
       case "email":
@@ -45,8 +44,7 @@ const SignUp = () => {
         setEmail(value);
         break;
       case "password":
-        errors.password =
-          value.length < 8 ? "Password must be 8 characters long!" : "";
+        errors.password = value.length < 8 ? "Password must be 8 characters long!" : "";
         setPassword(value);
         break;
       default:
@@ -69,7 +67,7 @@ const SignUp = () => {
         (error) => {
           setSuccessful(false);
           setMessage(error.toString());
-        }
+        },
       );
     }
   };
@@ -103,9 +101,7 @@ const SignUp = () => {
                   autoComplete="username"
                   onChange={changeHandler}
                 />
-                {errors.username && (
-                  <Alert variant="danger">{errors.username}</Alert>
-                )}
+                {errors.username && <Alert variant="danger">{errors.username}</Alert>}
               </FormGroup>
 
               <FormGroup controlId="formEmail">

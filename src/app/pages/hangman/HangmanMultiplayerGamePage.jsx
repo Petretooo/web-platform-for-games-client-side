@@ -5,9 +5,10 @@ import { Container, Row, Col } from "react-bootstrap";
 import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
-import "../../css/wrapperHangman.css";
-import "../../css/gamePage.css";
-import "../../css/multiplayerHangmanGamePage.css";
+import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
+import "../../css/pages/wrapperHangman.css";
+import "../../css/pages/gamePage.css";
+import "../../css/pages/multiplayerHangmanGamePage.css";
 
 import hangmanOne from "../../img/hangmanOne.png";
 import hangmanTwo from "../../img/hangmanTwo.png";
@@ -47,7 +48,7 @@ const HangmanMultiplayerGamePage = () => {
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
       setUserData((prev) => ({ ...prev, connected: true }));
-      subscribe(`/${game.key}/${params.roomId}`, onMessageReceived);
+      subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
       userJoin();
     },
   });
@@ -71,28 +72,22 @@ const HangmanMultiplayerGamePage = () => {
       });
     });
 
-    game.roomService
-      .getCurrentGameAlphabet(roomId, fetchedUser.username)
-      .then((currentLetters) => {
-        setCurrentLetters(currentLetters);
-      });
+    game.roomService.getCurrentGameAlphabet(roomId, fetchedUser.username).then((currentLetters) => {
+      setCurrentLetters(currentLetters);
+    });
 
-    game.roomService.getUsedLetters(roomId, fetchedUser.username).then(
-      (usedLetters) => {
-        setUsedLetters(usedLetters);
-      }
-    );
+    game.roomService.getUsedLetters(roomId, fetchedUser.username).then((usedLetters) => {
+      setUsedLetters(usedLetters);
+    });
   };
 
   const updateGame = (letter) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
 
-    game.roomService
-      .updateGame(params.roomId, fetchedUser.username, letter)
-      .then(() => {
-        sendValue(letter);
-        fetchData();
-      });
+    game.roomService.updateGame(params.roomId, fetchedUser.username, letter).then(() => {
+      sendValue(letter);
+      fetchData();
+    });
   };
 
   const checkStats = (gameResult) => {
@@ -148,7 +143,7 @@ const HangmanMultiplayerGamePage = () => {
 
   const userJoin = () => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    send(`/app/message/${game.key}/${params.roomId}`, {
+    send(gameMessageDestination(game.key, params.roomId), {
       senderName: fetchedUser.userId,
       status: "JOIN",
     });
@@ -161,7 +156,7 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const sendValue = (letter) => {
-    send(`/app/message/${game.key}/${params.roomId}`, {
+    send(gameMessageDestination(game.key, params.roomId), {
       userId: user.userId,
       senderName: user.username,
       message: letter,
@@ -227,19 +222,11 @@ const HangmanMultiplayerGamePage = () => {
                     </h3>
                   </Row>
                   <Row className="rowImage">
-                    <img
-                      className="imageGameRow"
-                      src={imageHangman}
-                      alt="hangman"
-                    />
+                    <img className="imageGameRow" src={imageHangman} alt="hangman" />
                   </Row>
                 </Col>
               )}
-              <button
-                className="chatButtonShow"
-                type="button"
-                onClick={() => openChatPopup()}
-              >
+              <button className="chatButtonShow" type="button" onClick={() => openChatPopup()}>
                 Chat
               </button>
               {/* <Col>

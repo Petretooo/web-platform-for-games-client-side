@@ -5,6 +5,7 @@ import { Button, Container } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
 import AuthenticationService from "../../services/AuthenticationService";
+import { ROUTES } from "../../constants/routes";
 
 const Profile = () => {
   const [user, setUser] = useState(undefined);
@@ -47,7 +48,7 @@ const Profile = () => {
             <Alert variant="primary">
               <h2>Profile Component</h2>
               <Button color="success">
-                <Link to="/signin">
+                <Link to={ROUTES.SIGNIN}>
                   <span style={{ color: "white" }}>Login</span>
                 </Link>
               </Button>

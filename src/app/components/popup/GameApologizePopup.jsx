@@ -2,13 +2,9 @@ import React, { useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal } from "react-bootstrap";
 
-import "../../css/popup.css";
+import "../../css/components/popup.css";
 
-const GameApologizePopup = ({
-  setShowModal,
-  showApologizeModal,
-  setShowApologizeModal,
-}) => {
+const GameApologizePopup = ({ setShowModal, showApologizeModal, setShowApologizeModal }) => {
   useEffect(() => {
     setShowModal(false);
   }, []);
