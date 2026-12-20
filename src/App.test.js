@@ -1,8 +1,24 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import { render, screen } from "@testing-library/react";
+import App from "./App";
+import AuthenticationService from "./app/services/AuthenticationService";
 
-test('renders learn react link', () => {
+beforeEach(() => {
+  localStorage.clear();
+});
+
+test("renders the home page game cards", () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByAltText("Hangman game")).toBeInTheDocument();
+  expect(screen.getByAltText("Dots and Boxes game")).toBeInTheDocument();
+  expect(screen.getByAltText("Tic-Tac-Toe game")).toBeInTheDocument();
+});
+
+test("getCurrentUser returns null for a corrupt stored user", () => {
+  localStorage.setItem("user", "{not json");
+  expect(AuthenticationService.getCurrentUser()).toBeNull();
+});
+
+test("checkAuthority reports whether a user is present", () => {
+  expect(AuthenticationService.checkAuthority({ userId: "1" })).toBe(true);
+  expect(AuthenticationService.checkAuthority(null)).toBe(false);
 });

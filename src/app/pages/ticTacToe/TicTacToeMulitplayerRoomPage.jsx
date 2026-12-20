@@ -29,11 +29,9 @@ const TicTacToeMultiplayerRoomPage = () => {
     TicTacToeGameRoomService.getGameRoomsTicTacToe().then((res) =>
       setGameRooms(res)
     );
-    console.log(gameRooms);
   }, []);
 
   function joinUser(room) {
-    console.log(room);
     setGameRoom(room);
     setShowModal(true);
   }

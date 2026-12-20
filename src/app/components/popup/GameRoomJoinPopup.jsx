@@ -21,14 +21,11 @@ const GameRoomJoinPopup = ({
 
   const checkWhichModalToOpen = () => {
     if (room.firstUser == null && room.secondUser == null) {
-      console.log("1");
-      console.log(room);
       setShowLobbyPopup(true);
     } else if (
       (room.firstUser == null && room.secondUser != null) ||
       (room.firstUser != null && room.secondUser == null)
     ) {
-      console.log("2");
       setShowLobbyPopup(true);
       setShowModal(false);
     } else if (room.firstUser != null && room.secondUser != null) {

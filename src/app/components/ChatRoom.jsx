@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import PropTypes from "prop-types";
 import { over } from "stompjs";
 import SockJS from "sockjs-client";
@@ -6,8 +6,8 @@ import getWsUrl from "../services/WebSocketUrl";
 
 import "../css/chat.css";
 
-var stompClient = null;
 const ChatRoom = ({ username, roomId }) => {
+  const stompClientRef = useRef(null);
   const [publicChats, setPublicChats] = useState([]);
   const [userData, setUserData] = useState({
     username: "",
@@ -17,20 +17,32 @@ const ChatRoom = ({ username, roomId }) => {
   });
 
   useEffect(() => {
-    console.log(username);
-    setUserData({ ...userData, username: username });
+    setUserData((prev) => ({ ...prev, username }));
     connect(username);
+    return () => {
+      if (stompClientRef.current) {
+        try {
+          stompClientRef.current.disconnect();
+        } catch (e) {
+          // Socket already closed; nothing to clean up.
+        }
+        stompClientRef.current = null;
+      }
+    };
   }, []);
 
   const connect = (username) => {
+    if (stompClientRef.current) {
+      return;
+    }
     let Sock = new SockJS(getWsUrl("/chat-ws"));
-    stompClient = over(Sock);
-    stompClient.connect({}, () => onConnected(username), onError);
+    stompClientRef.current = over(Sock);
+    stompClientRef.current.connect({}, () => onConnected(username), onError);
   };
 
   const onConnected = (username) => {
-    setUserData({ ...userData, connected: true });
-    stompClient.subscribe(`/chatroom/${roomId}`, onMessageReceived);
+    setUserData((prev) => ({ ...prev, connected: true }));
+    stompClientRef.current.subscribe(`/chatroom/${roomId}`, onMessageReceived);
     userJoin(username);
   };
 
@@ -39,7 +51,7 @@ const ChatRoom = ({ username, roomId }) => {
       senderName: username,
       status: "JOIN",
     };
-    stompClient.send(`/app/message/${roomId}`, {}, JSON.stringify(chatMessage));
+    stompClientRef.current.send(`/app/message/${roomId}`, {}, JSON.stringify(chatMessage));
   };
 
   const onMessageReceived = (payload) => {
@@ -52,27 +64,26 @@ const ChatRoom = ({ username, roomId }) => {
   };
 
   const onError = (err) => {
-    console.log(err);
+    console.error("STOMP connection error:", err);
   };
 
   const handleMessage = (event) => {
     const { value } = event.target;
-    setUserData({ ...userData, message: value });
+    setUserData((prev) => ({ ...prev, message: value }));
   };
   const sendValue = () => {
-    if (stompClient) {
+    if (stompClientRef.current) {
       var chatMessage = {
         senderName: username,
         message: userData.message,
         status: "MESSAGE",
       };
-      console.log(chatMessage);
-      stompClient.send(
+      stompClientRef.current.send(
         `/app/message/${roomId}`,
         {},
         JSON.stringify(chatMessage)
       );
-      setUserData({ ...userData, message: "" });
+      setUserData((prev) => ({ ...prev, message: "" }));
     }
   };
 

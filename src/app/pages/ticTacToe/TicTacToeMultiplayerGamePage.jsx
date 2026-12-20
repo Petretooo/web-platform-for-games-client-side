@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import Board from "./Board";
@@ -17,8 +17,8 @@ import getWsUrl from "../../services/WebSocketUrl";
 
 import "../../css/tictactoeGame.css";
 
-var stompClient = null;
 const TicTacToeMultiplayerGamePage = () => {
+  const stompClientRef = useRef(null);
   const [renderHistory, setRenderHistyory] = useState([Array(9).fill(null)][0]);
 
   const [disableBoard, setDisableBoard] = useState(false);
@@ -43,6 +43,16 @@ const TicTacToeMultiplayerGamePage = () => {
     setUser(fetchedUser);
     connect(fetchedUser.userId);
     fetchData();
+    return () => {
+      if (stompClientRef.current) {
+        try {
+          stompClientRef.current.disconnect();
+        } catch (e) {
+          // Socket already closed; nothing to clean up.
+        }
+        stompClientRef.current = null;
+      }
+    };
   }, []);
 
   const fetchData = () => {
@@ -96,14 +106,17 @@ const TicTacToeMultiplayerGamePage = () => {
   };
 
   const connect = (userId) => {
+    if (stompClientRef.current) {
+      return;
+    }
     let Sock = new SockJS(getWsUrl("/tictactoe-ws"));
-    stompClient = over(Sock);
-    stompClient.connect({}, () => onConnected(params.roomId, userId), onError);
+    stompClientRef.current = over(Sock);
+    stompClientRef.current.connect({}, () => onConnected(params.roomId, userId), onError);
   };
 
   const onConnected = (userId) => {
-    setUserData({ ...userData, connected: true });
-    stompClient.subscribe(`/tictactoe/${params.roomId}`, onMessageReceived);
+    setUserData((prev) => ({ ...prev, connected: true }));
+    stompClientRef.current.subscribe(`/tictactoe/${params.roomId}`, onMessageReceived);
     userJoin(userId);
   };
 
@@ -112,7 +125,7 @@ const TicTacToeMultiplayerGamePage = () => {
       senderId: userId,
       status: "JOIN",
     };
-    stompClient.send(
+    stompClientRef.current.send(
       `/app/message/tictactoe/${params.roomId}`,
       {},
       JSON.stringify(chatMessage)
@@ -123,14 +136,11 @@ const TicTacToeMultiplayerGamePage = () => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     var payloadData = JSON.parse(payload.body);
     publicChats.push(payloadData);
-    console.log(payloadData);
     setPublicChats([...publicChats]);
     if (payloadData.squares === null) {
       if (payloadData.senderId === fetchedUser.userId) {
-        console.log("1");
         setDisableBoard(false);
       } else {
-        console.log("2");
         setDisableBoard(true);
       }
     } else {
@@ -139,24 +149,24 @@ const TicTacToeMultiplayerGamePage = () => {
   };
 
   const sendValue = (position) => {
-    if (stompClient) {
+    if (stompClientRef.current) {
       var chatMessage = {
         senderId: user.userId,
         message: position,
         squares: renderHistory,
         status: "MESSAGE",
       };
-      stompClient.send(
+      stompClientRef.current.send(
         `/app/message/tictactoe/${params.roomId}`,
         {},
         JSON.stringify(chatMessage)
       );
-      setUserData({ ...userData, message: "" });
+      setUserData((prev) => ({ ...prev, message: "" }));
     }
   };
 
   const onError = (err) => {
-    console.log(err);
+    console.error("STOMP connection error:", err);
   };
 
   return (

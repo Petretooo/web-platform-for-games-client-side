@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal } from "react-bootstrap";
 import { over } from "stompjs";
@@ -10,7 +10,6 @@ import getWsUrl from "../../../services/WebSocketUrl";
 
 import "../../../css/popup.css";
 
-var stompClient = null;
 const GameLobbyPopup = ({
   room,
   setRoom,
@@ -19,6 +18,7 @@ const GameLobbyPopup = ({
   setShowLobby,
   setShowModal,
 }) => {
+  const stompClientRef = useRef(null);
   const history = useHistory();
 
   const [disabledButton, setDisabledButton] = useState(false);
@@ -42,17 +42,30 @@ const GameLobbyPopup = ({
     );
     setShowModal(false);
     connect();
+    return () => {
+      if (stompClientRef.current) {
+        try {
+          stompClientRef.current.disconnect();
+        } catch (e) {
+          // Socket already closed; nothing to clean up.
+        }
+        stompClientRef.current = null;
+      }
+    };
   }, []);
 
   const connect = () => {
+    if (stompClientRef.current) {
+      return;
+    }
     let Sock = new SockJS(getWsUrl("/dotsandboxes-ws"));
-    stompClient = over(Sock);
-    stompClient.connect({}, () => onConnected(room.gameRoomId), onError);
+    stompClientRef.current = over(Sock);
+    stompClientRef.current.connect({}, () => onConnected(room.gameRoomId), onError);
   };
 
   const onConnected = () => {
-    setUserData({ ...userData, connected: true });
-    stompClient.subscribe(
+    setUserData((prev) => ({ ...prev, connected: true }));
+    stompClientRef.current.subscribe(
       `/dotsandboxes/public/lobby/${room.gameRoomId}`,
       onMessageReceived
     );
@@ -64,7 +77,7 @@ const GameLobbyPopup = ({
       senderUsername: user.username,
       senderStatus: "JOIN",
     };
-    stompClient.send(
+    stompClientRef.current.send(
       `/app/message/dotsandboxes/lobby/${room.gameRoomId}`,
       {},
       JSON.stringify(chatMessage)
@@ -81,26 +94,25 @@ const GameLobbyPopup = ({
   };
 
   const sendValue = (status) => {
-    if (stompClient) {
+    if (stompClientRef.current) {
       var chatMessage = {
         senderUsername: user.username,
         senderStatus: status,
       };
-      stompClient.send(
+      stompClientRef.current.send(
         `/app/message/dotsandboxes/lobby/${room.gameRoomId}`,
         {},
         JSON.stringify(chatMessage)
       );
-      setUserData({ ...userData, senderStatus: "" });
+      setUserData((prev) => ({ ...prev, senderStatus: "" }));
     }
   };
 
   const onError = (err) => {
-    console.log(err);
+    console.error("STOMP connection error:", err);
   };
 
   const handleCloseLobby = () => {
-    console.log(room);
     if (room.firstUser != null && room.secondUser != null) {
       DotsAndBoxesGameRoomService.leaveGameRoom(
         room.gameRoomId,

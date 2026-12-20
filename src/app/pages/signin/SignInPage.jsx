@@ -36,7 +36,6 @@ const SignIn = () => {
         history.push("/");
       },
       (error) => {
-        console.log("Login fail: error = { " + error.toString() + " }");
         setError(
           "Can not signin successfully ! Please check username/password again"
         );

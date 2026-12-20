@@ -31,7 +31,6 @@ class HangmanGameRoomService {
   }
 
   async getRoomGame(roomId, username) {
-    console.log(roomId);
     return await axios
       .get(`/api/v1/multiplayer/hangman/room/${roomId}/username/${username}`)
       .then((res) => res.data);

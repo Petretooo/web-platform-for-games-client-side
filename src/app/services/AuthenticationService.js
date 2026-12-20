@@ -1,4 +1,5 @@
 import axios from "axios";
+import { handleApiError } from "./apiError";
 
 class AuthenticationService {
   signin = (username, password) => {
@@ -10,10 +11,7 @@ class AuthenticationService {
         }
         return response.data;
       })
-      .catch((err) => {
-        console.log(err);
-        throw err;
-      });
+      .catch(handleApiError);
   };
 
   signOut() {
@@ -29,13 +27,22 @@ class AuthenticationService {
   };
 
   getCurrentUser() {
-    return JSON.parse(localStorage.getItem("user"));
+    try {
+      return JSON.parse(localStorage.getItem("user"));
+    } catch (e) {
+      // Corrupt stored user: treat as signed out instead of crashing.
+      return null;
+    }
   }
 
   checkAuthority(user) {
     if (!user) {
-      window.location.href.replace("/signin");
+      // String.prototype.replace() returns a new string and navigates
+      // nowhere; assign the href to actually redirect.
+      window.location.href = "/signin";
+      return false;
     }
+    return true;
   }
 }
 

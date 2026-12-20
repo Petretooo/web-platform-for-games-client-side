@@ -30,31 +30,26 @@ const StatsPage = () => {
 
   useEffect(() => {
     StatsService.getAllStats().then((res) => {
-      console.log(res);
 
       let hangmanMultiplayer = res.find(
         (s) => s.gameTitle === "HANGMAN" && s.gameMode === "MULTIPLAYER"
       );
       setHangmanMultiplayer(hangmanMultiplayer);
-      console.log(hangmanMultiplayer);
 
       let hangmanSingleplayer = res.find(
         (s) => s.gameTitle === "HANGMAN" && s.gameMode === "SINGLEPLAYER"
       );
       setHangmanSingleplayer(hangmanSingleplayer);
-      console.log(hangmanSingleplayer);
 
       let tictacToeMultiplayer = res.find(
         (s) => s.gameTitle === "TICTACTOE" && s.gameMode === "MULTIPLAYER"
       );
       setTictactoeMultiplayer(tictacToeMultiplayer);
-      console.log(tictacToeMultiplayer);
 
       let dotsAndBoxesMultiplayer = res.find(
         (s) => s.gameTitle === "DOTSANDBOXES" && s.gameMode === "MULTIPLAYER"
       );
       setDotsAndBoxesMultiplayer(dotsAndBoxesMultiplayer);
-      console.log(dotsAndBoxesMultiplayer);
     });
   }, []);
 

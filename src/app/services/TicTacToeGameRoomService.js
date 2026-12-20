@@ -30,7 +30,6 @@ class TicTacToeGameRoomService {
   }
 
   async getRoomGame(roomId) {
-    console.log(roomId);
     return await axios
       .get(`/api/v1/multiplayer/tictactoe/room/${roomId}`)
       .then((res) => res.data);

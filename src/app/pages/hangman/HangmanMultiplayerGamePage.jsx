@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
@@ -27,8 +27,8 @@ import MultiplayerGameWon from "../../components/popup/hangman/MultiplayerGameWo
 import MultiplayerGameDraw from "../../components/popup/hangman/MultiplayerGameDraw";
 import ChatPopup from "../../components/popup/hangman/ChatPopup";
 
-var stompClient = null;
 const HangmanMultiplayerGamePage = () => {
+  const stompClientRef = useRef(null);
   const [imageHangman, setImageHangman] = useState(hangmanOne);
   const [chatPopup, setChatPopup] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
@@ -54,6 +54,16 @@ const HangmanMultiplayerGamePage = () => {
     setUser(fetchedUser);
     connect(fetchedUser.userId);
     fetchData();
+    return () => {
+      if (stompClientRef.current) {
+        try {
+          stompClientRef.current.disconnect();
+        } catch (e) {
+          // Socket already closed; nothing to clean up.
+        }
+        stompClientRef.current = null;
+      }
+    };
   }, []);
 
   const fetchData = () => {
@@ -63,10 +73,7 @@ const HangmanMultiplayerGamePage = () => {
     HangmanGameRoomService.getRoomGame(roomId, fetchedUser.username).then(
       (game) => {
         setGame(game);
-        console.log(game);
         GameStatsService.getGameStatsId(game.id).then((gameStats) => {
-          console.log(game.numberTries);
-          console.log(gameStats);
           checkImage(game.numberTries);
           checkStats(gameStats.gameResult);
         });
@@ -77,17 +84,14 @@ const HangmanMultiplayerGamePage = () => {
       roomId,
       fetchedUser.username
     ).then((currentLetters) => {
-      console.log(currentLetters);
       setCurrentLetters(currentLetters);
     });
 
     HangmanGameRoomService.getUsedLetters(roomId, fetchedUser.username).then(
       (usedLetters) => {
-        console.log(usedLetters);
         setUsedLetters(usedLetters);
       }
     );
-    console.log(usedLetters);
   };
 
   const updateGame = (letter) => {
@@ -104,7 +108,6 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const checkStats = (gameResult) => {
-    console.log(gameResult);
     switch (gameResult) {
       case "WON":
         setDisableAlphabet(true);
@@ -125,7 +128,6 @@ const HangmanMultiplayerGamePage = () => {
 
   const checkGame = (payloadData) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    console.log(payloadData);
 
     if (payloadData.userOutOfTriesId === fetchedUser.userId) {
       setDisableAlphabet(true);
@@ -157,14 +159,17 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const connect = (userId) => {
+    if (stompClientRef.current) {
+      return;
+    }
     let Sock = new SockJS(getWsUrl("/hangman-ws"));
-    stompClient = over(Sock);
-    stompClient.connect({}, () => onConnected(params.roomId, userId), onError);
+    stompClientRef.current = over(Sock);
+    stompClientRef.current.connect({}, () => onConnected(params.roomId, userId), onError);
   };
 
   const onConnected = (userId) => {
-    setUserData({ ...userData, connected: true });
-    stompClient.subscribe(`/hangman/${params.roomId}`, onMessageReceived);
+    setUserData((prev) => ({ ...prev, connected: true }));
+    stompClientRef.current.subscribe(`/hangman/${params.roomId}`, onMessageReceived);
     userJoin(userId);
   };
 
@@ -173,7 +178,7 @@ const HangmanMultiplayerGamePage = () => {
       senderName: userId,
       status: "JOIN",
     };
-    stompClient.send(
+    stompClientRef.current.send(
       `/app/message/hangman/${params.roomId}`,
       {},
       JSON.stringify(chatMessage)
@@ -182,36 +187,32 @@ const HangmanMultiplayerGamePage = () => {
 
   const onMessageReceived = (payload) => {
     var payloadData = JSON.parse(payload.body);
-    publicChats.push(payloadData);
-    setPublicChats([...publicChats]);
-    console.log(payloadData);
+    setPublicChats((prev) => [...prev, payloadData]);
     checkGame(payloadData);
   };
 
   const sendValue = (letter) => {
-    if (stompClient) {
+    if (stompClientRef.current) {
       var chatMessage = {
         userId: user.userId,
         senderName: user.username,
         message: letter,
         status: "MESSAGE",
       };
-      stompClient.send(
+      stompClientRef.current.send(
         `/app/message/hangman/${params.roomId}`,
         {},
         JSON.stringify(chatMessage)
       );
-      setUserData({ ...userData, message: "" });
-      console.log(userData);
+      setUserData((prev) => ({ ...prev, message: "" }));
     }
   };
 
   const onError = (err) => {
-    console.log(err);
+    console.error("STOMP connection error:", err);
   };
 
   const checkImage = (tries) => {
-    console.log(tries);
 
     if (tries == 4) {
       setImageHangman(hangmanTwo);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col, InputGroupButtonDropdown } from "reactstrap";
 import DotsAndBoxesGame from "./DotsAndBoxesGame";
@@ -17,8 +17,8 @@ import getWsUrl from "../../services/WebSocketUrl";
 
 import "../../css/dotsAndBoxesGame.css";
 
-var stompClient = null;
 const DotsAndBoxesMultiplayerGamePage = () => {
+  const stompClientRef = useRef(null);
   const [renderHistory, setRenderHistyory] = useState([Array(9).fill(null)][0]);
 
   const [disableBoard, setDisableBoard] = useState(false);
@@ -44,6 +44,16 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     setUser(fetchedUser);
     connect(fetchedUser.userId);
     fetchData();
+    return () => {
+      if (stompClientRef.current) {
+        try {
+          stompClientRef.current.disconnect();
+        } catch (e) {
+          // Socket already closed; nothing to clean up.
+        }
+        stompClientRef.current = null;
+      }
+    };
   }, []);
 
   const fetchData = () => {
@@ -56,13 +66,11 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   };
 
   const drawGrid = (gameDetailsDto) => {
-    console.log(disableBoard);
     let createdGird = [];
 
     let boxDetails = gameDetailsDto.boxDetails;
 
     let edges = gameDetailsDto.edges;
-    console.log(edges);
 
     let gameSize = gameDetailsDto.gameSize;
 
@@ -134,7 +142,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   };
 
   const handleClick = (i) => {
-    console.log(i.target);
 
     let active = i.target.dataset.active;
     let fromDot = i.target.dataset["line-1"];
@@ -147,25 +154,24 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const sendValue = (position) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    if (stompClient) {
+    if (stompClientRef.current) {
       var chatMessage = {
         senderId: fetchedUser.userId,
         message: position,
         status: "MESSAGE",
       };
-      stompClient.send(
+      stompClientRef.current.send(
         `/app/message/dotsandboxes/${params.roomId}`,
         {},
         JSON.stringify(chatMessage)
       );
-      setUserData({ ...userData, message: "" });
+      setUserData((prev) => ({ ...prev, message: "" }));
     }
   };
 
   const checkGame = (payloadData) => {
     // setRenderHistyory(payloadData.squares);
 
-    console.log(payloadData);
 
     drawGrid(payloadData.gameDetails);
 
@@ -211,14 +217,17 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   };
 
   const connect = (userId) => {
+    if (stompClientRef.current) {
+      return;
+    }
     let Sock = new SockJS(getWsUrl("/dotsandboxes-ws"));
-    stompClient = over(Sock);
-    stompClient.connect({}, () => onConnected(params.roomId, userId), onError);
+    stompClientRef.current = over(Sock);
+    stompClientRef.current.connect({}, () => onConnected(params.roomId, userId), onError);
   };
 
   const onConnected = (userId) => {
-    setUserData({ ...userData, connected: true });
-    stompClient.subscribe(`/dotsandboxes/${params.roomId}`, onMessageReceived);
+    setUserData((prev) => ({ ...prev, connected: true }));
+    stompClientRef.current.subscribe(`/dotsandboxes/${params.roomId}`, onMessageReceived);
     userJoin(userId);
   };
 
@@ -227,7 +236,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
       senderId: userId,
       status: "JOIN",
     };
-    stompClient.send(
+    stompClientRef.current.send(
       `/app/message/dotsandboxes/${params.roomId}`,
       {},
       JSON.stringify(chatMessage)
@@ -238,7 +247,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     var payloadData = JSON.parse(payload.body);
     publicChats.push(payloadData);
-    console.log(payloadData);
     setPublicChats([...publicChats]);
     if (payloadData.gameDetails === null) {
       if (payloadData.senderId === fetchedUser.userId) {
@@ -247,13 +255,12 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         setDisableBoard(true);
       }
     } else {
-      console.log(payloadData);
       checkGame(payloadData);
     }
   };
 
   const onError = (err) => {
-    console.log(err);
+    console.error("STOMP connection error:", err);
   };
 
   return (

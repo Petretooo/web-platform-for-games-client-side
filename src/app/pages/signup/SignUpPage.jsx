@@ -53,9 +53,7 @@ const SignUp = () => {
         break;
     }
 
-    setErrors(errors, () => {
-      console.log(errors);
-    });
+    setErrors(errors);
   };
 
   const signUp = (e) => {
@@ -69,7 +67,6 @@ const SignUp = () => {
           setSuccessful(true);
         },
         (error) => {
-          console.log("Fail! Error = " + error.toString());
           setSuccessful(false);
           setMessage(error.toString());
         }

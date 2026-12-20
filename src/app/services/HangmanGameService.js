@@ -27,7 +27,6 @@ class HangmanGameService {
   }
 
   async postGame(username) {
-    console.log(username);
     return await axios.post(postGame + username);
   }
 

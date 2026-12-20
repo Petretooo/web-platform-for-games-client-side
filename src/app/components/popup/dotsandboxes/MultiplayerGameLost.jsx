@@ -1,5 +1,6 @@
 import React from "react";
 import { Modal } from "react-bootstrap";
+import { Link } from "react-router-dom";
 
 const MultiplayerGameLost = ({ showGameLostPopup }) => {
   return (
@@ -10,9 +11,9 @@ const MultiplayerGameLost = ({ showGameLostPopup }) => {
             <div className="cover-container d-flex w-100 h-30 p-3 mx-auto flex-column">
               <h1>You lose!</h1>
             </div>
-            <a className="btn btn-lg btn-secondary" href="/dotsandboxes">
+            <Link className="btn btn-lg btn-secondary" to="/dotsandboxes">
               Back to menu
-            </a>
+            </Link>
           </div>
         </Modal.Body>
       </Modal>

@@ -30,7 +30,6 @@ class DotsAndBoxesGameRoomService {
   }
 
   async getRoomGame(roomId) {
-    console.log(roomId);
     return await axios
       .get(`/api/v1/multiplayer/dotsandboxes/room/${roomId}`)
       .then((res) => res.data);

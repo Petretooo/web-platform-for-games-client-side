@@ -82,7 +82,6 @@ const HangmanSingleplayerGamePage = () => {
         setLoserPopup(true);
         break;
       default:
-        console.log("Game stats not found!");
     }
   };
 
