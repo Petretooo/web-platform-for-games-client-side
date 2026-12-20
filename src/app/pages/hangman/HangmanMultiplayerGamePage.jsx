@@ -1,13 +1,10 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
-import { over } from "stompjs";
-import SockJS from "sockjs-client";
 import ChatRoom from "../../components/ChatRoom";
-import getWsUrl from "../../services/WebSocketUrl";
-
+import { useStompConnection } from "../../hooks/useStompConnection";
+import { GAMES } from "../../config/games";
 import "../../css/wrapperHangman.css";
 import "../../css/gamePage.css";
 import "../../css/multiplayerHangmanGamePage.css";
@@ -19,23 +16,21 @@ import hangmanFour from "../../img/hangmanFour.png";
 import hangmanFive from "../../img/hangmanFive.png";
 import hangmanSix from "../../img/hangmanSix.png";
 
-import HangmanGameRoomService from "../../services/HangmanGameRoomService";
 import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
-import MultiplayerGameLost from "../../components/popup/hangman/MultiplayerGameLost";
-import MultiplayerGameWon from "../../components/popup/hangman/MultiplayerGameWon";
-import MultiplayerGameDraw from "../../components/popup/hangman/MultiplayerGameDraw";
+import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/hangman/ChatPopup";
 
+const game = GAMES.hangman;
+
 const HangmanMultiplayerGamePage = () => {
-  const stompClientRef = useRef(null);
   const [imageHangman, setImageHangman] = useState(hangmanOne);
   const [chatPopup, setChatPopup] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPop] = useState(false);
   const [disableAlphabet, setDisableAlphabet] = useState(false);
-  const [game, setGame] = useState({});
+  const [gameState, setGameState] = useState({});
   const [usedLetters, setUsedLetters] = useState([]);
   const [currentLetters, setCurrentLetters] = useState([]);
   const [user, setUser] = useState({});
@@ -49,45 +44,40 @@ const HangmanMultiplayerGamePage = () => {
     message: "",
   });
 
+  const { send, subscribe } = useStompConnection(game.wsPath, {
+    onConnected: () => {
+      setUserData((prev) => ({ ...prev, connected: true }));
+      subscribe(`/${game.key}/${params.roomId}`, onMessageReceived);
+      userJoin();
+    },
+  });
+
   useEffect(() => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     setUser(fetchedUser);
-    connect(fetchedUser.userId);
     fetchData();
-    return () => {
-      if (stompClientRef.current) {
-        try {
-          stompClientRef.current.disconnect();
-        } catch (e) {
-          // Socket already closed; nothing to clean up.
-        }
-        stompClientRef.current = null;
-      }
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchData = () => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     const roomId = params.roomId;
 
-    HangmanGameRoomService.getRoomGame(roomId, fetchedUser.username).then(
-      (game) => {
-        setGame(game);
-        GameStatsService.getGameStatsId(game.id).then((gameStats) => {
-          checkImage(game.numberTries);
-          checkStats(gameStats.gameResult);
-        });
-      }
-    );
-
-    HangmanGameRoomService.getCurrentGameAlphabet(
-      roomId,
-      fetchedUser.username
-    ).then((currentLetters) => {
-      setCurrentLetters(currentLetters);
+    game.roomService.getRoomGame(roomId, fetchedUser.username).then((fetchedGame) => {
+      setGameState(fetchedGame);
+      GameStatsService.getGameStatsId(fetchedGame.id).then((gameStats) => {
+        checkImage(fetchedGame.numberTries);
+        checkStats(gameStats.gameResult);
+      });
     });
 
-    HangmanGameRoomService.getUsedLetters(roomId, fetchedUser.username).then(
+    game.roomService
+      .getCurrentGameAlphabet(roomId, fetchedUser.username)
+      .then((currentLetters) => {
+        setCurrentLetters(currentLetters);
+      });
+
+    game.roomService.getUsedLetters(roomId, fetchedUser.username).then(
       (usedLetters) => {
         setUsedLetters(usedLetters);
       }
@@ -97,14 +87,12 @@ const HangmanMultiplayerGamePage = () => {
   const updateGame = (letter) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
 
-    HangmanGameRoomService.updateGame(
-      params.roomId,
-      fetchedUser.username,
-      letter
-    ).then(() => {
-      sendValue(letter);
-      fetchData();
-    });
+    game.roomService
+      .updateGame(params.roomId, fetchedUser.username, letter)
+      .then(() => {
+        sendValue(letter);
+        fetchData();
+      });
   };
 
   const checkStats = (gameResult) => {
@@ -158,62 +146,31 @@ const HangmanMultiplayerGamePage = () => {
     }
   };
 
-  const connect = (userId) => {
-    if (stompClientRef.current) {
-      return;
-    }
-    let Sock = new SockJS(getWsUrl("/hangman-ws"));
-    stompClientRef.current = over(Sock);
-    stompClientRef.current.connect({}, () => onConnected(params.roomId, userId), onError);
-  };
-
-  const onConnected = (userId) => {
-    setUserData((prev) => ({ ...prev, connected: true }));
-    stompClientRef.current.subscribe(`/hangman/${params.roomId}`, onMessageReceived);
-    userJoin(userId);
-  };
-
-  const userJoin = (userId) => {
-    var chatMessage = {
-      senderName: userId,
+  const userJoin = () => {
+    const fetchedUser = AuthenticationService.getCurrentUser();
+    send(`/app/message/${game.key}/${params.roomId}`, {
+      senderName: fetchedUser.userId,
       status: "JOIN",
-    };
-    stompClientRef.current.send(
-      `/app/message/hangman/${params.roomId}`,
-      {},
-      JSON.stringify(chatMessage)
-    );
+    });
   };
 
   const onMessageReceived = (payload) => {
-    var payloadData = JSON.parse(payload.body);
+    const payloadData = JSON.parse(payload.body);
     setPublicChats((prev) => [...prev, payloadData]);
     checkGame(payloadData);
   };
 
   const sendValue = (letter) => {
-    if (stompClientRef.current) {
-      var chatMessage = {
-        userId: user.userId,
-        senderName: user.username,
-        message: letter,
-        status: "MESSAGE",
-      };
-      stompClientRef.current.send(
-        `/app/message/hangman/${params.roomId}`,
-        {},
-        JSON.stringify(chatMessage)
-      );
-      setUserData((prev) => ({ ...prev, message: "" }));
-    }
-  };
-
-  const onError = (err) => {
-    console.error("STOMP connection error:", err);
+    send(`/app/message/${game.key}/${params.roomId}`, {
+      userId: user.userId,
+      senderName: user.username,
+      message: letter,
+      status: "MESSAGE",
+    });
+    setUserData((prev) => ({ ...prev, message: "" }));
   };
 
   const checkImage = (tries) => {
-
     if (tries == 4) {
       setImageHangman(hangmanTwo);
     } else if (tries === 3) {
@@ -241,7 +198,7 @@ const HangmanMultiplayerGamePage = () => {
               <Col>
                 <Row className="rowLetters">
                   <h3 className="usedLetters">Used letters: {usedLetters}</h3>
-                  <h3>Number tries remaining: {game.numberTries}</h3>
+                  <h3>Number tries remaining: {gameState.numberTries}</h3>
                 </Row>
                 <Row className="rowAlphabet">
                   <div>
@@ -259,14 +216,14 @@ const HangmanMultiplayerGamePage = () => {
                   </div>
                 </Row>
               </Col>
-              {game.hiddenWord && (
+              {gameState.hiddenWord && (
                 <Col>
                   <Row className="rowWord">
                     <h2 id="titleId" align="center">
                       Hangman Game
                     </h2>
                     <h3 className="hiddenWord" align="center">
-                      {game.hiddenWord.split("").join(" ")}
+                      {gameState.hiddenWord.split("").join(" ")}
                     </h3>
                   </Row>
                   <Row className="rowImage">
@@ -293,21 +250,27 @@ const HangmanMultiplayerGamePage = () => {
         )}
       </form>
       {loserPopup && (
-        <MultiplayerGameLost
-          word={game.currentWord}
-          showGameLostPopup={loserPopup}
+        <ResultPopup
+          result="lost"
+          show={loserPopup}
+          homePath={game.homeRoute}
+          word={gameState.currentWord}
         />
       )}
       {winnerPopup && (
-        <MultiplayerGameWon
-          word={game.currentWord}
-          showGameWinnerPopup={winnerPopup}
+        <ResultPopup
+          result="won"
+          show={winnerPopup}
+          homePath={game.homeRoute}
+          word={gameState.currentWord}
         />
       )}
       {drawPopup && (
-        <MultiplayerGameDraw
-          word={game.currentWord}
-          showGameDrawPopup={drawPopup}
+        <ResultPopup
+          result="draw"
+          show={drawPopup}
+          homePath={game.homeRoute}
+          word={gameState.currentWord}
         />
       )}
       {chatPopup && (

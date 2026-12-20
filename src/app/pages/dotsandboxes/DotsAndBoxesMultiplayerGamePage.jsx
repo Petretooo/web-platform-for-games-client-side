@@ -1,24 +1,18 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { Container, Row, Col, InputGroupButtonDropdown } from "reactstrap";
+import { Container, Row, Col } from "reactstrap";
 import DotsAndBoxesGame from "./DotsAndBoxesGame";
-import { over } from "stompjs";
-import SockJS from "sockjs-client";
-
 import AppNavbar from "../../components/AppNavbar";
-import MultiplayerGameLost from "../../components/popup/dotsandboxes/MultiplayerGameLost";
-import MultiplayerGameWon from "../../components/popup/dotsandboxes/MultiplayerGameWon";
-import MultiplayerGameDraw from "../../components/popup/dotsandboxes/MultiplayerGameDraw";
+import ResultPopup from "../../components/popup/ResultPopup";
 import ChatRoom from "../../components/ChatRoom";
-
+import { useStompConnection } from "../../hooks/useStompConnection";
+import { GAMES } from "../../config/games";
 import AuthenticationService from "../../services/AuthenticationService";
-import DotsAndBoxesGameRoomService from "../../services/DotsAndBoxesGameRoomService";
-import getWsUrl from "../../services/WebSocketUrl";
-
 import "../../css/dotsAndBoxesGame.css";
 
+const game = GAMES.dotsandboxes;
+
 const DotsAndBoxesMultiplayerGamePage = () => {
-  const stompClientRef = useRef(null);
   const [renderHistory, setRenderHistyory] = useState([Array(9).fill(null)][0]);
 
   const [disableBoard, setDisableBoard] = useState(false);
@@ -27,7 +21,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [drawPopup, setDrawPop] = useState(false);
 
   const [grid, setGrid] = useState([]);
-  const [game, setGame] = useState({});
+  const [gameState, setGameState] = useState({});
   const [user, setUser] = useState({});
   const params = useParams();
   const [publicChats, setPublicChats] = useState([]);
@@ -39,28 +33,26 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     message: "",
   });
 
+  const { send, subscribe } = useStompConnection(game.wsPath, {
+    onConnected: () => {
+      setUserData((prev) => ({ ...prev, connected: true }));
+      subscribe(`/${game.key}/${params.roomId}`, onMessageReceived);
+      userJoin();
+    },
+  });
+
   useEffect(() => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     setUser(fetchedUser);
-    connect(fetchedUser.userId);
     fetchData();
-    return () => {
-      if (stompClientRef.current) {
-        try {
-          stompClientRef.current.disconnect();
-        } catch (e) {
-          // Socket already closed; nothing to clean up.
-        }
-        stompClientRef.current = null;
-      }
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchData = () => {
     const roomId = params.roomId;
-    DotsAndBoxesGameRoomService.getRoomGame(roomId).then((gameDetailsDto) => {
+    game.roomService.getRoomGame(roomId).then((gameDetailsDto) => {
       setGrid([]);
-      setGame(gameDetailsDto);
+      setGameState(gameDetailsDto);
       drawGrid(gameDetailsDto);
     });
   };
@@ -142,7 +134,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   };
 
   const handleClick = (i) => {
-
     let active = i.target.dataset.active;
     let fromDot = i.target.dataset["line-1"];
     let toDot = i.target.dataset["line-2"];
@@ -154,24 +145,16 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const sendValue = (position) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    if (stompClientRef.current) {
-      var chatMessage = {
-        senderId: fetchedUser.userId,
-        message: position,
-        status: "MESSAGE",
-      };
-      stompClientRef.current.send(
-        `/app/message/dotsandboxes/${params.roomId}`,
-        {},
-        JSON.stringify(chatMessage)
-      );
-      setUserData((prev) => ({ ...prev, message: "" }));
-    }
+    send(`/app/message/${game.key}/${params.roomId}`, {
+      senderId: fetchedUser.userId,
+      message: position,
+      status: "MESSAGE",
+    });
+    setUserData((prev) => ({ ...prev, message: "" }));
   };
 
   const checkGame = (payloadData) => {
     // setRenderHistyory(payloadData.squares);
-
 
     drawGrid(payloadData.gameDetails);
 
@@ -216,36 +199,17 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     }
   };
 
-  const connect = (userId) => {
-    if (stompClientRef.current) {
-      return;
-    }
-    let Sock = new SockJS(getWsUrl("/dotsandboxes-ws"));
-    stompClientRef.current = over(Sock);
-    stompClientRef.current.connect({}, () => onConnected(params.roomId, userId), onError);
-  };
-
-  const onConnected = (userId) => {
-    setUserData((prev) => ({ ...prev, connected: true }));
-    stompClientRef.current.subscribe(`/dotsandboxes/${params.roomId}`, onMessageReceived);
-    userJoin(userId);
-  };
-
-  const userJoin = (userId) => {
-    var chatMessage = {
-      senderId: userId,
+  const userJoin = () => {
+    const fetchedUser = AuthenticationService.getCurrentUser();
+    send(`/app/message/${game.key}/${params.roomId}`, {
+      senderId: fetchedUser.userId,
       status: "JOIN",
-    };
-    stompClientRef.current.send(
-      `/app/message/dotsandboxes/${params.roomId}`,
-      {},
-      JSON.stringify(chatMessage)
-    );
+    });
   };
 
   const onMessageReceived = (payload) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    var payloadData = JSON.parse(payload.body);
+    const payloadData = JSON.parse(payload.body);
     publicChats.push(payloadData);
     setPublicChats([...publicChats]);
     if (payloadData.gameDetails === null) {
@@ -257,10 +221,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     } else {
       checkGame(payloadData);
     }
-  };
-
-  const onError = (err) => {
-    console.error("STOMP connection error:", err);
   };
 
   return (
@@ -284,9 +244,27 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         </Container>
       )}
 
-      {loserPopup && <MultiplayerGameLost showGameLostPopup={loserPopup} />}
-      {winnerPopup && <MultiplayerGameWon showGameWinnerPopup={winnerPopup} />}
-      {drawPopup && <MultiplayerGameDraw showGameDrawPopup={drawPopup} />}
+      {loserPopup && (
+        <ResultPopup
+          result="lost"
+          show={loserPopup}
+          homePath={game.homeRoute}
+        />
+      )}
+      {winnerPopup && (
+        <ResultPopup
+          result="won"
+          show={winnerPopup}
+          homePath={game.homeRoute}
+        />
+      )}
+      {drawPopup && (
+        <ResultPopup
+          result="draw"
+          show={drawPopup}
+          homePath={game.homeRoute}
+        />
+      )}
     </>
   );
 };

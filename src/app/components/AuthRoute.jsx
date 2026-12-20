@@ -2,13 +2,20 @@ import React from "react";
 import { Redirect, Route } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
 
-const AuthRoute = ({ component: Component, ...rest }) => {
+// Accepts either `component` (rendered with the route props) or `render`
+// (called with the route props), so routes that need extra props - e.g.
+// MultiplayerRoomPage's per-game config - can use the render form.
+const AuthRoute = ({ component: Component, render: renderProp, ...rest }) => {
   return (
     <Route
       {...rest}
       render={(props) =>
         AuthenticationService.getCurrentUser() ? (
-          <Component {...props} />
+          renderProp ? (
+            renderProp(props)
+          ) : (
+            <Component {...props} />
+          )
         ) : (
           <Redirect to="/signin" />
         )

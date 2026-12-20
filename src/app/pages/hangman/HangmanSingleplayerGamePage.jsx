@@ -1,12 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import HangmanGameService from "../../services/HangmanGameService";
+import { GAMES } from "../../config/games";
 import GameStatsService from "../../services/GameStatsService";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
-import MultiplayerGameLost from "../../components/popup/hangman/MultiplayerGameLost";
-import MultiplayerGameWon from "../../components/popup/hangman/MultiplayerGameWon";
+import ResultPopup from "../../components/popup/ResultPopup";
 import hangmanOne from "../../img/hangmanOne.png";
 import hangmanTwo from "../../img/hangmanTwo.png";
 import hangmanThree from "../../img/hangmanThree.png";
@@ -43,18 +42,18 @@ const HangmanSingleplayerGamePage = () => {
 
   const fetchData = () => {
     const gameId = params.gameId;
-    HangmanGameService.getGameById(gameId).then((game) => {
+    GAMES.hangman.gameService.getGameById(gameId).then((game) => {
       setGame(game);
       GameStatsService.getGameStatsId(game.id).then((gameStats) => {
         checkStats(gameStats.gameResult);
       });
     });
 
-    HangmanGameService.getCurrentGameAlphabet(params.gameId).then(
+    GAMES.hangman.gameService.getCurrentGameAlphabet(params.gameId).then(
       (currentLetters) => setCurrentLetters(currentLetters)
     );
 
-    HangmanGameService.getUsedLetters(params.gameId).then((usedLetters) =>
+    GAMES.hangman.gameService.getUsedLetters(params.gameId).then((usedLetters) =>
       setUsedLetters(usedLetters)
     );
   };
@@ -86,7 +85,7 @@ const HangmanSingleplayerGamePage = () => {
   };
 
   const updateGame = (letter) => {
-    HangmanGameService.updateGame(params.gameId, letter).then(() =>
+    GAMES.hangman.gameService.updateGame(params.gameId, letter).then(() =>
       fetchData()
     );
   };
@@ -143,15 +142,19 @@ const HangmanSingleplayerGamePage = () => {
         </Container>
       </form>
       {loserPopup && (
-        <MultiplayerGameLost
+        <ResultPopup
+          result="lost"
+          show={loserPopup}
+          homePath="/hangman"
           word={game.currentWord}
-          showGameLostPopup={loserPopup}
         />
       )}
       {winnerPopup && (
-        <MultiplayerGameWon
+        <ResultPopup
+          result="won"
+          show={winnerPopup}
+          homePath="/hangman"
           word={game.currentWord}
-          showGameWinnerPopup={winnerPopup}
         />
       )}
     </div>

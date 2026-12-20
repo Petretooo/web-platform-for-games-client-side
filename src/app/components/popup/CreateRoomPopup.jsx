@@ -1,29 +1,31 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Modal } from "react-bootstrap";
+import { Modal } from "react-bootstrap";
+import AuthenticationService from "../../services/AuthenticationService";
+import "../../css/popup.css";
 
-import AuthenticationService from "../../../services/AuthenticationService";
-
-import TicTacToeGameRoomService from "../../../services/TicTacToeGameRoomService";
-
-import "../../../css/popup.css";
-
-const MultiplayerCreateRoomPopup = ({
+// One create-room popup for every game, driven by the per-game config
+// entry (see config/games.js). The created room is reported through
+// onRoomCreated so the caller can append it to its room list.
+const CreateRoomPopup = ({
+  game,
   showCreateRoomPopup,
   setShowCreateRoomPopup,
-  gameRooms,
+  onRoomCreated,
 }) => {
   const [gameRoomName, setGameRoomName] = useState("");
   const handleClose = () => setShowCreateRoomPopup(false);
 
-  const createGameRoom = () => {
+  const createGameRoom = (event) => {
+    event.preventDefault();
     const fetchedUser = AuthenticationService.getCurrentUser();
-    TicTacToeGameRoomService.postGameRoom(
-      gameRoomName,
-      fetchedUser.userId
-    ).then((res) => {
-      gameRooms.push(res);
-    });
+    game.roomService
+      .postGameRoom(gameRoomName, fetchedUser.userId)
+      .then((res) => {
+        if (onRoomCreated) {
+          onRoomCreated(res);
+        }
+      });
   };
 
   return (
@@ -35,11 +37,11 @@ const MultiplayerCreateRoomPopup = ({
         keyboard={false}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Form for craeting rooms</Modal.Title>
+          <Modal.Title>Create room</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <form method="get" onSubmit={() => createGameRoom()}>
-            <label for="wordNameImput">
+          <form method="get" onSubmit={createGameRoom}>
+            <label htmlFor="wordNameInput">
               Enter room name:
               <input
                 value={gameRoomName}
@@ -64,14 +66,15 @@ const MultiplayerCreateRoomPopup = ({
   );
 };
 
-MultiplayerCreateRoomPopup.propTypes = {
+CreateRoomPopup.propTypes = {
+  game: PropTypes.object.isRequired,
   showCreateRoomPopup: PropTypes.bool,
-  setShowCreateRoomPopup: PropTypes.bool,
-  gameRooms: PropTypes.array,
+  setShowCreateRoomPopup: PropTypes.func,
+  onRoomCreated: PropTypes.func,
 };
 
-MultiplayerCreateRoomPopup.defaultProps = {
+CreateRoomPopup.defaultProps = {
   showCreateRoomPopup: false,
 };
 
-export default MultiplayerCreateRoomPopup;
+export default CreateRoomPopup;

@@ -1,16 +1,15 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Modal } from "react-bootstrap";
-import { over } from "stompjs";
-import SockJS from "sockjs-client";
+import { Modal } from "react-bootstrap";
 import { useHistory } from "react-router-dom";
+import { useStompConnection } from "../../hooks/useStompConnection";
+import "../../css/popup.css";
 
-import DotsAndBoxesGameRoomService from "../../../services/DotsAndBoxesGameRoomService";
-import getWsUrl from "../../../services/WebSocketUrl";
-
-import "../../../css/popup.css";
-
+// One lobby popup for every game, driven by the per-game config entry
+// (see config/games.js): the room service, WebSocket destinations and the
+// room route all derive from `game`.
 const GameLobbyPopup = ({
+  game,
   room,
   setRoom,
   user,
@@ -18,74 +17,41 @@ const GameLobbyPopup = ({
   setShowLobby,
   setShowModal,
 }) => {
-  const stompClientRef = useRef(null);
   const history = useHistory();
+  const startedRef = useRef(false);
 
   const [disabledButton, setDisabledButton] = useState(false);
   const [seconds, setSeconds] = useState(7);
   const [userReady, setUserReady] = useState(false);
   const [otherUser, setOtherUser] = useState("");
   const [otherStatus, setOtherStatus] = useState("");
-  const [userData, setUserData] = useState({
-    senderUsername: "",
-    senderStatus: "",
-    firstUserUsername: "",
-    secondUserUsername: "",
-    firstUserStatus: "",
-    secondUserStatus: "",
-    connected: false,
+  const { send, subscribe } = useStompConnection(game.wsPath, {
+    onConnected: () => {
+      subscribe(
+        `/${game.key}/public/lobby/${room.gameRoomId}`,
+        onMessageReceived
+      );
+      userJoin();
+    },
   });
 
   useEffect(() => {
-    DotsAndBoxesGameRoomService.joinGameRoom(room.gameRoomId, user.userId).then(
-      (res) => setRoom(res)
-    );
+    game.roomService.joinGameRoom(room.gameRoomId, user.userId).then((res) => {
+      setRoom(res);
+    });
     setShowModal(false);
-    connect();
-    return () => {
-      if (stompClientRef.current) {
-        try {
-          stompClientRef.current.disconnect();
-        } catch (e) {
-          // Socket already closed; nothing to clean up.
-        }
-        stompClientRef.current = null;
-      }
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const connect = () => {
-    if (stompClientRef.current) {
-      return;
-    }
-    let Sock = new SockJS(getWsUrl("/dotsandboxes-ws"));
-    stompClientRef.current = over(Sock);
-    stompClientRef.current.connect({}, () => onConnected(room.gameRoomId), onError);
-  };
-
-  const onConnected = () => {
-    setUserData((prev) => ({ ...prev, connected: true }));
-    stompClientRef.current.subscribe(
-      `/dotsandboxes/public/lobby/${room.gameRoomId}`,
-      onMessageReceived
-    );
-    userJoin();
-  };
-
   const userJoin = () => {
-    var chatMessage = {
+    send(`/app/message/${game.key}/lobby/${room.gameRoomId}`, {
       senderUsername: user.username,
       senderStatus: "JOIN",
-    };
-    stompClientRef.current.send(
-      `/app/message/dotsandboxes/lobby/${room.gameRoomId}`,
-      {},
-      JSON.stringify(chatMessage)
-    );
+    });
   };
 
   const onMessageReceived = (payload) => {
-    var payloadData = JSON.parse(payload.body);
+    const payloadData = JSON.parse(payload.body);
 
     if (payloadData.senderUsername !== user.username) {
       setOtherUser(payloadData.senderUsername);
@@ -94,30 +60,17 @@ const GameLobbyPopup = ({
   };
 
   const sendValue = (status) => {
-    if (stompClientRef.current) {
-      var chatMessage = {
-        senderUsername: user.username,
-        senderStatus: status,
-      };
-      stompClientRef.current.send(
-        `/app/message/dotsandboxes/lobby/${room.gameRoomId}`,
-        {},
-        JSON.stringify(chatMessage)
-      );
-      setUserData((prev) => ({ ...prev, senderStatus: "" }));
-    }
-  };
-
-  const onError = (err) => {
-    console.error("STOMP connection error:", err);
+    send(`/app/message/${game.key}/lobby/${room.gameRoomId}`, {
+      senderUsername: user.username,
+      senderStatus: status,
+    });
   };
 
   const handleCloseLobby = () => {
     if (room.firstUser != null && room.secondUser != null) {
-      DotsAndBoxesGameRoomService.leaveGameRoom(
-        room.gameRoomId,
-        user.userId
-      ).then((res) => setRoom(res));
+      game.roomService.leaveGameRoom(room.gameRoomId, user.userId).then((res) => {
+        setRoom(res);
+      });
     }
     setShowLobby(false);
   };
@@ -129,11 +82,19 @@ const GameLobbyPopup = ({
   };
 
   const startGame = () => {
-    setInterval(() => {
-      if (seconds === 0) {
-        history.push(`/dotsandboxes/multiplayer/room/${room.gameRoomId}`);
-      }
-      setSeconds(seconds - 1);
+    if (startedRef.current) {
+      return;
+    }
+    startedRef.current = true;
+    const interval = setInterval(() => {
+      setSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          history.push(`${game.homeRoute}/multiplayer/room/${room.gameRoomId}`);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
   };
 
@@ -186,6 +147,7 @@ const GameLobbyPopup = ({
 };
 
 GameLobbyPopup.propTypes = {
+  game: PropTypes.object.isRequired,
   room: PropTypes.object,
   setRoom: PropTypes.func,
   user: PropTypes.object,

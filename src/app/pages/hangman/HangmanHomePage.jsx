@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useHistory } from "react-router-dom";
-import HangmanGameService from "../../services/HangmanGameService";
+import { GAMES } from "../../config/games";
 import AuthenticationService from "../../services/AuthenticationService";
 import "bootstrap/dist/css/bootstrap.css";
 import "../../css/wrapperHangman.css";
@@ -18,7 +18,7 @@ const HomeComponent = () => {
   }, []);
 
   const createSinglePlayerGame = () => {
-    HangmanGameService.postGame(user.username)
+    GAMES.hangman.gameService.postGame(user.username)
       .then((rest) => rest.data)
       .then((rest) => history.push(`/games/${rest}`));
   };

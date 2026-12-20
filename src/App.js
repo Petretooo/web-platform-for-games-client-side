@@ -13,14 +13,13 @@ import WordPage from "./app/pages/hangman/WordPage";
 import HangmanHomePage from "./app/pages/hangman/HangmanHomePage";
 import RankPage from "./app/pages/hangman/RankPage";
 import ChatRoom from "./app/components/ChatRoom";
-import HangmanMultiplayerRoomPage from "./app/pages/hangman/HangmanMultiplayerRoomPage";
 import HangmanMultiplayerGamePage from "./app/pages/hangman/HangmanMultiplayerGamePage";
 import TicTacToeHomePage from "./app/pages/ticTacToe/TicTacToeHomePage";
-import TicTacToeMultiplayerRoomPage from "./app/pages/ticTacToe/TicTacToeMulitplayerRoomPage";
 import TicTacToeMultiplayerGamePage from "./app/pages/ticTacToe/TicTacToeMultiplayerGamePage";
 import DotsAndBoxesHomePage from "./app/pages/dotsandboxes/DotsAndBoxesHomePage";
-import DotsAndBoxesMulitplayerRoomPage from "./app/pages/dotsandboxes/DotsAndBoxesMulitplayerRoomPage";
 import DotsAndBoxesMultiplayerGamePage from "./app/pages/dotsandboxes/DotsAndBoxesMultiplayerGamePage";
+import MultiplayerRoomPage from "./app/pages/MultiplayerRoomPage";
+import { GAMES } from "./app/config/games";
 
 class App extends Component {
   render() {
@@ -52,7 +51,7 @@ class App extends Component {
           <AuthRoute
             path="/hangman/multiplayer"
             exact={true}
-            component={HangmanMultiplayerRoomPage}
+            render={() => <MultiplayerRoomPage game={GAMES.hangman} />}
           ></AuthRoute>
           <AuthRoute
             path="/hangman/multiplayer/room/:roomId"
@@ -67,7 +66,7 @@ class App extends Component {
           <AuthRoute
             path="/tictactoe/multiplayer"
             exact={true}
-            component={TicTacToeMultiplayerRoomPage}
+            render={() => <MultiplayerRoomPage game={GAMES.tictactoe} />}
           />
           <AuthRoute
             path="/tictactoe/multiplayer/room/:roomId"
@@ -82,7 +81,7 @@ class App extends Component {
           <AuthRoute
             path="/dotsandboxes/multiplayer"
             exact={true}
-            component={DotsAndBoxesMulitplayerRoomPage}
+            render={() => <MultiplayerRoomPage game={GAMES.dotsandboxes} />}
           />
           <AuthRoute
             path="/dotsandboxes/multiplayer/room/:roomId"
