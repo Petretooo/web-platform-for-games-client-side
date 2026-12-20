@@ -13,6 +13,7 @@ import { multiplayerRoomRoute } from "../../constants/routes";
 const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, setShowModal }) => {
   const history = useHistory();
   const startedRef = useRef(false);
+  const joinedRoomIdRef = useRef(null);
 
   const [disabledButton, setDisabledButton] = useState(false);
   const [seconds, setSeconds] = useState(7);
@@ -27,12 +28,17 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, se
   });
 
   useEffect(() => {
+    // Join once per room: setRoom() below replaces `room`, which must not
+    // re-trigger the join.
+    if (joinedRoomIdRef.current === room.gameRoomId) {
+      return;
+    }
+    joinedRoomIdRef.current = room.gameRoomId;
     game.roomService.joinGameRoom(room.gameRoomId, user.userId).then((res) => {
       setRoom(res);
     });
     setShowModal(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [game, room.gameRoomId, user.userId, setRoom, setShowModal]);
 
   const userJoin = () => {
     send(lobbyMessageDestination(game.key, room.gameRoomId), {

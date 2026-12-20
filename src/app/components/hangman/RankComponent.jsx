@@ -1,4 +1,5 @@
 import React from "react";
+import PropTypes from "prop-types";
 
 const RankComponent = ({ rankList }) => {
   return (
@@ -28,6 +29,22 @@ const RankComponent = ({ rankList }) => {
       </div>
     </div>
   );
+};
+
+RankComponent.propTypes = {
+  rankList: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      username: PropTypes.string,
+      word: PropTypes.string,
+      score: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      date: PropTypes.string,
+    }),
+  ),
+};
+
+RankComponent.defaultProps = {
+  rankList: null,
 };
 
 export default RankComponent;

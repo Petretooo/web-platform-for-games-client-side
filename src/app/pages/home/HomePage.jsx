@@ -6,7 +6,6 @@ import { gameHomeRoute } from "../../constants/routes";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { getItem, setItem } from "../../utils/storage";
 import hangman from "../../img/hangman.jpg";
-import chess from "../../img/chess.jpg";
 import tictactoe from "../../img/tictactoe.jpeg";
 import dotsAndBoxes from "../../img/dotAndBoxes.png";
 
@@ -61,10 +60,7 @@ const Home = () => {
         }}
       >
         <div>
-          <section
-            id="slider"
-            className="w-16 h-20 inline-flex items-center justify-center mb-5 flex-shrink-0"
-          >
+          <section id="slider" className="mb-5">
             <input
               type="radio"
               name="slider"

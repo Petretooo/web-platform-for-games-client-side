@@ -23,8 +23,7 @@ const ChatRoom = ({ username, roomId }) => {
 
   useEffect(() => {
     setUserData((prev) => ({ ...prev, username }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [username]);
 
   const userJoin = () => {
     send(chatMessageDestination(roomId), {
@@ -66,7 +65,7 @@ const ChatRoom = ({ username, roomId }) => {
                 {publicChats.map((chat, index) => (
                   <li
                     className={`message ${chat.senderName === userData.username && "self"}`}
-                    key={index}
+                    key={`${chat.senderName}-${chat.message}-${index}`}
                   >
                     {chat.senderName !== username ? (
                       <div className="message-other-user">

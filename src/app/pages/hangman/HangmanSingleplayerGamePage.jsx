@@ -1,5 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { GAMES } from "../../config/games";
 import GameStatsService from "../../services/GameStatsService";
@@ -12,8 +11,8 @@ import hangmanThree from "../../img/hangmanThree.png";
 import hangmanFour from "../../img/hangmanFour.png";
 import hangmanFive from "../../img/hangmanFive.png";
 import hangmanSix from "../../img/hangmanSix.png";
-import "../../css/pages/wrapperHangman.css";
-import "../../css/pages/gamePage.css";
+import "../../css/games/hangman/wrapperHangman.css";
+import "../../css/games/hangman/gamePage.css";
 
 const HangmanSingleplayerGamePage = () => {
   const [imageHangman, setImageHangman] = useState(hangmanOne);
@@ -24,23 +23,33 @@ const HangmanSingleplayerGamePage = () => {
   const [currentLetters, setCurrentLetters] = useState([]);
   const params = useParams();
 
-  useEffect(() => {
-    fetchData();
+  const checkImage = useCallback(() => {
+    if (game.numberTries == 4) {
+      setImageHangman(hangmanTwo);
+    } else if (game.numberTries == 3) {
+      setImageHangman(hangmanThree);
+    } else if (game.numberTries == 2) {
+      setImageHangman(hangmanFour);
+    } else if (game.numberTries == 1) {
+      setImageHangman(hangmanFive);
+    } else if (game.numberTries == 0) {
+      setImageHangman(hangmanSix);
+    }
+  }, [game]);
+
+  const checkStats = useCallback((gameResult) => {
+    switch (gameResult) {
+      case "WON":
+        setWinnerPopup(true);
+        break;
+      case "LOST":
+        setLoserPopup(true);
+        break;
+      default:
+    }
   }, []);
 
-  useEffect(() => {
-    checkImage();
-    if (game.tries <= 0) {
-      setLoserPopup(true);
-    }
-    if (game.currentWord !== undefined && game.hiddenWord !== undefined) {
-      if (game.currentWord === game.hiddenWord) {
-        setWinnerPopup(true);
-      }
-    }
-  }, [usedLetters, currentLetters, game]);
-
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     const gameId = params.gameId;
     GAMES.hangman.gameService.getGameById(gameId).then((game) => {
       setGame(game);
@@ -56,33 +65,23 @@ const HangmanSingleplayerGamePage = () => {
     GAMES.hangman.gameService
       .getUsedLetters(params.gameId)
       .then((usedLetters) => setUsedLetters(usedLetters));
-  };
+  }, [params.gameId, checkStats]);
 
-  const checkImage = () => {
-    if (game.numberTries == 4) {
-      setImageHangman(hangmanTwo);
-    } else if (game.numberTries == 3) {
-      setImageHangman(hangmanThree);
-    } else if (game.numberTries == 2) {
-      setImageHangman(hangmanFour);
-    } else if (game.numberTries == 1) {
-      setImageHangman(hangmanFive);
-    } else if (game.numberTries == 0) {
-      setImageHangman(hangmanSix);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    checkImage();
+    if (game.tries <= 0) {
+      setLoserPopup(true);
     }
-  };
-
-  const checkStats = (gameResult) => {
-    switch (gameResult) {
-      case "WON":
+    if (game.currentWord !== undefined && game.hiddenWord !== undefined) {
+      if (game.currentWord === game.hiddenWord) {
         setWinnerPopup(true);
-        break;
-      case "LOST":
-        setLoserPopup(true);
-        break;
-      default:
+      }
     }
-  };
+  }, [usedLetters, currentLetters, game, checkImage]);
 
   const updateGame = (letter) => {
     GAMES.hangman.gameService.updateGame(params.gameId, letter).then(() => fetchData());

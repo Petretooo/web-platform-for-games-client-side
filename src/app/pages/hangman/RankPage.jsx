@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import RankService from "../../services/RankService";
 import RankComponent from "../../components/hangman/RankComponent";
-import "../../css/pages/wrapperHangman.css";
+import "../../css/games/hangman/wrapperHangman.css";
 
 const RankPage = () => {
   const [rankTopTen, setRankTopTen] = useState([]);

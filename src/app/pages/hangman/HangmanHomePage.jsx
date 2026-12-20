@@ -1,12 +1,11 @@
-/* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { useHistory } from "react-router-dom";
+import { Link, useHistory } from "react-router-dom";
 import { GAMES } from "../../config/games";
 import AuthenticationService from "../../services/AuthenticationService";
 import { ROUTES, gameRoute, multiplayerRoute, wordsPageRoute } from "../../constants/routes";
-import "../../css/pages/wrapperHangman.css";
-import "../../css/pages/hangmanHomePage.css";
+import "../../css/games/hangman/wrapperHangman.css";
+import "../../css/games/hangman/hangmanHomePage.css";
 
 const HomeComponent = () => {
   const [user, setUser] = useState({});
@@ -39,18 +38,18 @@ const HomeComponent = () => {
           >
             Single-player
           </button>
-          <a className="btn btn-lg buttonHangman" href={multiplayerRoute("hangman")}>
+          <Link className="btn btn-lg buttonHangman" to={multiplayerRoute("hangman")}>
             Multi-player
-          </a>
-          <a className="btn btn-lg buttonHangman" href={ROUTES.RANK}>
+          </Link>
+          <Link className="btn btn-lg buttonHangman" to={ROUTES.RANK}>
             Rank
-          </a>
-          <a className="btn btn-lg buttonHangman" href={wordsPageRoute(1)}>
+          </Link>
+          <Link className="btn btn-lg buttonHangman" to={wordsPageRoute(1)}>
             Words
-          </a>
-          <a className="btn btn-lg buttonHangman" href={ROUTES.ROOT}>
+          </Link>
+          <Link className="btn btn-lg buttonHangman" to={ROUTES.ROOT}>
             Back to home
-          </a>
+          </Link>
         </div>
       </form>
     </div>

@@ -1,6 +1,7 @@
-/* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
+import { Link } from "react-router-dom";
+import { ROUTES } from "../../constants/routes";
 
 import {
   BarChart,
@@ -14,8 +15,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import "../../css/pages/wrapperHangman.css";
-import "../../css/pages/hangmanHomePage.css";
+import "../../css/games/hangman/wrapperHangman.css";
+import "../../css/games/hangman/hangmanHomePage.css";
 
 import StatsService from "../../services/StatsService";
 
@@ -101,9 +102,9 @@ const StatsPage = () => {
           }
 
           <hr />
-          <a className="btn btn-lg buttonHangman" href="/">
+          <Link className="btn btn-lg buttonHangman" to={ROUTES.ROOT}>
             Back to home
-          </a>
+          </Link>
         </div>
       </form>
     </div>

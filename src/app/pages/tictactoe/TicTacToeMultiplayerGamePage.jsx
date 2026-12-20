@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import Board from "./Board";
@@ -9,7 +9,7 @@ import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
-import "../../css/pages/tictactoeGame.css";
+import "../../css/games/tictactoe/tictactoeGame.css";
 
 const game = GAMES.tictactoe;
 
@@ -41,19 +41,16 @@ const TicTacToeMultiplayerGamePage = () => {
     },
   });
 
-  useEffect(() => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    setUser(fetchedUser);
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const fetchData = () => {
-    const roomId = params.roomId;
-    game.roomService.getRoomGame(roomId).then((fetchedGame) => {
+  const fetchData = useCallback(() => {
+    game.roomService.getRoomGame(params.roomId).then((fetchedGame) => {
       setGameState(fetchedGame);
     });
-  };
+  }, [params.roomId]);
+
+  useEffect(() => {
+    setUser(AuthenticationService.getCurrentUser());
+    fetchData();
+  }, [fetchData]);
 
   const handleClick = (i) => {
     sendValue(i);

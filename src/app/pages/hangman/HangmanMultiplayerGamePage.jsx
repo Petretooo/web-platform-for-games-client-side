@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
@@ -6,9 +6,9 @@ import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
-import "../../css/pages/wrapperHangman.css";
-import "../../css/pages/gamePage.css";
-import "../../css/pages/multiplayerHangmanGamePage.css";
+import "../../css/games/hangman/wrapperHangman.css";
+import "../../css/games/hangman/gamePage.css";
+import "../../css/games/hangman/multiplayerHangmanGamePage.css";
 
 import hangmanOne from "../../img/hangmanOne.png";
 import hangmanTwo from "../../img/hangmanTwo.png";
@@ -53,14 +53,40 @@ const HangmanMultiplayerGamePage = () => {
     },
   });
 
-  useEffect(() => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    setUser(fetchedUser);
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const checkImage = useCallback((tries) => {
+    if (tries == 4) {
+      setImageHangman(hangmanTwo);
+    } else if (tries === 3) {
+      setImageHangman(hangmanThree);
+    } else if (tries === 2) {
+      setImageHangman(hangmanFour);
+    } else if (tries === 1) {
+      setImageHangman(hangmanFive);
+    } else if (tries === 0) {
+      setImageHangman(hangmanSix);
+    }
   }, []);
 
-  const fetchData = () => {
+  const checkStats = useCallback((gameResult) => {
+    switch (gameResult) {
+      case "WON":
+        setDisableAlphabet(true);
+        setWinnerPopup(true);
+        break;
+      case "LOST":
+        setDisableAlphabet(true);
+        setLoserPopup(true);
+        break;
+      case "DRAW":
+        setDisableAlphabet(true);
+        setDrawPop(true);
+        break;
+      default:
+        break;
+    }
+  }, []);
+
+  const fetchData = useCallback(() => {
     const fetchedUser = AuthenticationService.getCurrentUser();
     const roomId = params.roomId;
 
@@ -79,7 +105,12 @@ const HangmanMultiplayerGamePage = () => {
     game.roomService.getUsedLetters(roomId, fetchedUser.username).then((usedLetters) => {
       setUsedLetters(usedLetters);
     });
-  };
+  }, [params.roomId, checkImage, checkStats]);
+
+  useEffect(() => {
+    setUser(AuthenticationService.getCurrentUser());
+    fetchData();
+  }, [fetchData]);
 
   const updateGame = (letter) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
@@ -88,25 +119,6 @@ const HangmanMultiplayerGamePage = () => {
       sendValue(letter);
       fetchData();
     });
-  };
-
-  const checkStats = (gameResult) => {
-    switch (gameResult) {
-      case "WON":
-        setDisableAlphabet(true);
-        setWinnerPopup(true);
-        break;
-      case "LOST":
-        setDisableAlphabet(true);
-        setLoserPopup(true);
-        break;
-      case "DRAW":
-        setDisableAlphabet(true);
-        setDrawPop(true);
-        break;
-      default:
-        break;
-    }
   };
 
   const checkGame = (payloadData) => {
@@ -163,20 +175,6 @@ const HangmanMultiplayerGamePage = () => {
       status: "MESSAGE",
     });
     setUserData((prev) => ({ ...prev, message: "" }));
-  };
-
-  const checkImage = (tries) => {
-    if (tries == 4) {
-      setImageHangman(hangmanTwo);
-    } else if (tries === 3) {
-      setImageHangman(hangmanThree);
-    } else if (tries === 2) {
-      setImageHangman(hangmanFour);
-    } else if (tries === 1) {
-      setImageHangman(hangmanFive);
-    } else if (tries === 0) {
-      setImageHangman(hangmanSix);
-    }
   };
 
   const openChatPopup = () => {

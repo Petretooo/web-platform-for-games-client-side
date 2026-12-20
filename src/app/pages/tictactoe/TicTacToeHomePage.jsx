@@ -1,10 +1,10 @@
-/* eslint-disable no-unused-vars */
 import React from "react";
 import AppNavbar from "../../components/AppNavbar";
+import { Link } from "react-router-dom";
 import { ROUTES, multiplayerRoute } from "../../constants/routes";
 
-import "../../css/pages/wrapperHangman.css";
-import "../../css/pages/hangmanHomePage.css";
+import "../../css/games/hangman/wrapperHangman.css";
+import "../../css/games/hangman/hangmanHomePage.css";
 
 const TicTacToeHomePage = () => {
   return (
@@ -14,12 +14,12 @@ const TicTacToeHomePage = () => {
         <div className="cover-container d-flex w-100 h-100 p-3 mx-auto flex-column">
           <h1>Tic-Tac-Toe</h1>
           <hr />
-          <a className="btn btn-lg buttonHangman" href={multiplayerRoute("tictactoe")}>
+          <Link className="btn btn-lg buttonHangman" to={multiplayerRoute("tictactoe")}>
             Multi-player
-          </a>
-          <a className="btn btn-lg buttonHangman" href={ROUTES.ROOT}>
+          </Link>
+          <Link className="btn btn-lg buttonHangman" to={ROUTES.ROOT}>
             Back to home
-          </a>
+          </Link>
         </div>
       </form>
     </div>
