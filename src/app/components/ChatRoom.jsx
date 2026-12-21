@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useStompConnection } from "../hooks/useStompConnection";
 import "../css/components/chat.css";
 import { WS_PATHS, chatMessageDestination, chatTopicDestination } from "../constants/websocket";
+import { applyChatDiscussion } from "../utils/chatDiscussion";
 
 const ChatRoom = ({ username, roomId }) => {
   const [publicChats, setPublicChats] = useState([]);
@@ -33,8 +34,15 @@ const ChatRoom = ({ username, roomId }) => {
   };
 
   const onMessageReceived = (payload) => {
-    const payloadData = JSON.parse(payload.body);
-    setPublicChats(payloadData.messages);
+    let payloadData;
+    try {
+      payloadData = JSON.parse(payload.body);
+    } catch {
+      return; // Rejected / malformed payload: keep the current history.
+    }
+    // JOIN replaces with the history snapshot, MESSAGE appends the delta,
+    // LEAVE clears — never overwrite history on a new message.
+    setPublicChats((prev) => applyChatDiscussion(prev, payloadData));
     const scroll = document.getElementById("scrollbar");
     if (scroll && scroll.scrollHeight) {
       scroll.scrollTop = scroll.scrollHeight;
@@ -65,7 +73,7 @@ const ChatRoom = ({ username, roomId }) => {
                 {publicChats.map((chat, index) => (
                   <li
                     className={`message ${chat.senderName === userData.username && "self"}`}
-                    key={`${chat.senderName}-${chat.message}-${index}`}
+                    key={`${chat.senderName}-${chat.date || ""}-${chat.message}-${index}`}
                   >
                     {chat.senderName !== username ? (
                       <div className="message-other-user">

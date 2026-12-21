@@ -8,6 +8,7 @@ import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
+import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import "../../css/games/dotsandboxes/dotsAndBoxesGame.css";
 
 const game = GAMES.dotsandboxes;
@@ -24,7 +25,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [gameState, setGameState] = useState({});
   const [user, setUser] = useState({});
   const params = useParams();
-  const [publicChats, setPublicChats] = useState([]);
   const [userData, setUserData] = useState({
     userId: "",
     username: "",
@@ -56,6 +56,13 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const drawGrid = useCallback(
     (gameDetailsDto) => {
+      if (
+        !gameDetailsDto ||
+        !Array.isArray(gameDetailsDto.boxDetails) ||
+        !Array.isArray(gameDetailsDto.edges)
+      ) {
+        return; // Rejected / malformed payload: keep the current grid.
+      }
       let createdGird = [];
 
       let boxDetails = gameDetailsDto.boxDetails;
@@ -160,8 +167,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   );
 
   const checkGame = (payloadData) => {
-    // setRenderHistyory(payloadData.squares);
-
     drawGrid(payloadData.gameDetails);
 
     const fetchedUser = AuthenticationService.getCurrentUser();
@@ -180,29 +185,14 @@ const DotsAndBoxesMultiplayerGamePage = () => {
       }
     }
 
-    if (payloadData.draw) {
+    // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
+    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    if (isTerminalOutcome(outcome)) {
       setDisableBoard(true);
-      setDrawPop(true);
-      return;
     }
-
-    if (payloadData.isDraw) {
-      setDisableBoard(true);
-      setDrawPop(true);
-      return;
-    }
-
-    if (payloadData.loserId === fetchedUser.userId) {
-      setDisableBoard(true);
-      setLoserPopup(true);
-      return;
-    }
-
-    if (payloadData.winnerId === fetchedUser.userId) {
-      setDisableBoard(true);
-      setWinnerPopup(true);
-      return;
-    }
+    setWinnerPopup(outcome === "won");
+    setLoserPopup(outcome === "lost");
+    setDrawPop(outcome === "draw");
   };
 
   const userJoin = () => {
@@ -215,10 +205,13 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const onMessageReceived = (payload) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    const payloadData = JSON.parse(payload.body);
-    publicChats.push(payloadData);
-    setPublicChats([...publicChats]);
-    if (payloadData.gameDetails === null) {
+    let payloadData;
+    try {
+      payloadData = JSON.parse(payload.body);
+    } catch {
+      return; // Rejected / malformed payload: keep the current grid.
+    }
+    if (payloadData.gameDetails === null || payloadData.gameDetails === undefined) {
       if (payloadData.senderId === fetchedUser.userId) {
         setDisableBoard(false);
       } else {

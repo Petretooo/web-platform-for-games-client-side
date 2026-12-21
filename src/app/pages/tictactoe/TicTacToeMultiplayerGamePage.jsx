@@ -9,6 +9,7 @@ import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
+import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import "../../css/games/tictactoe/tictactoeGame.css";
 
 const game = GAMES.tictactoe;
@@ -24,7 +25,6 @@ const TicTacToeMultiplayerGamePage = () => {
   const [gameState, setGameState] = useState({});
   const [user, setUser] = useState({});
   const params = useParams();
-  const [publicChats, setPublicChats] = useState([]);
   const [userData, setUserData] = useState({
     userId: "",
     username: "",
@@ -57,7 +57,10 @@ const TicTacToeMultiplayerGamePage = () => {
   };
 
   const checkGame = (payloadData) => {
-    setRenderHistyory(payloadData.squares);
+    // Never blank the board on a rejected / malformed payload.
+    if (Array.isArray(payloadData.squares)) {
+      setRenderHistyory(payloadData.squares);
+    }
     const fetchedUser = AuthenticationService.getCurrentUser();
 
     if (payloadData.senderId === fetchedUser.userId) {
@@ -70,29 +73,14 @@ const TicTacToeMultiplayerGamePage = () => {
       setDisableBoard(false);
     }
 
-    if (payloadData.draw) {
+    // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
+    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    if (isTerminalOutcome(outcome)) {
       setDisableBoard(true);
-      setDrawPop(true);
-      return;
     }
-
-    if (payloadData.isDraw) {
-      setDisableBoard(true);
-      setDrawPop(true);
-      return;
-    }
-
-    if (payloadData.loserId === fetchedUser.userId) {
-      setDisableBoard(true);
-      setLoserPopup(true);
-      return;
-    }
-
-    if (payloadData.winnerId === fetchedUser.userId) {
-      setDisableBoard(true);
-      setWinnerPopup(true);
-      return;
-    }
+    setWinnerPopup(outcome === "won");
+    setLoserPopup(outcome === "lost");
+    setDrawPop(outcome === "draw");
   };
 
   const userJoin = () => {
@@ -105,10 +93,13 @@ const TicTacToeMultiplayerGamePage = () => {
 
   const onMessageReceived = (payload) => {
     const fetchedUser = AuthenticationService.getCurrentUser();
-    const payloadData = JSON.parse(payload.body);
-    publicChats.push(payloadData);
-    setPublicChats([...publicChats]);
-    if (payloadData.squares === null) {
+    let payloadData;
+    try {
+      payloadData = JSON.parse(payload.body);
+    } catch {
+      return; // Rejected / malformed payload: keep the current board.
+    }
+    if (payloadData.squares === null || payloadData.squares === undefined) {
       if (payloadData.senderId === fetchedUser.userId) {
         setDisableBoard(false);
       } else {
@@ -120,8 +111,11 @@ const TicTacToeMultiplayerGamePage = () => {
   };
 
   const sendValue = (position) => {
+    // Read the current user fresh, as userJoin does, instead of relying on
+    // the `user` state captured at mount.
+    const fetchedUser = AuthenticationService.getCurrentUser();
     send(gameMessageDestination(game.key, params.roomId), {
-      senderId: user.userId,
+      senderId: fetchedUser.userId,
       message: position,
       squares: renderHistory,
       status: "MESSAGE",

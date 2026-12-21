@@ -19,6 +19,7 @@ import hangmanSix from "../../img/hangmanSix.png";
 
 import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
+import { deriveGameOutcome } from "../../utils/gameOutcome";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/hangman/ChatPopup";
 
@@ -36,7 +37,6 @@ const HangmanMultiplayerGamePage = () => {
   const [currentLetters, setCurrentLetters] = useState([]);
   const [user, setUser] = useState({});
   const params = useParams();
-  const [publicChats, setPublicChats] = useState([]);
   const [userData, setUserData] = useState({
     userId: "",
     username: "",
@@ -128,29 +128,14 @@ const HangmanMultiplayerGamePage = () => {
       setDisableAlphabet(true);
     }
 
-    if (payloadData.isDraw) {
+    // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
+    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    if (outcome !== "none") {
       setDisableAlphabet(true);
-      setDrawPop(true);
-      return;
     }
-
-    if (payloadData.isDraw && payloadData.loserId === fetchedUser.userId) {
-      setDisableAlphabet(true);
-      setDrawPop(true);
-      return;
-    }
-
-    if (payloadData.loserId === fetchedUser.userId) {
-      setDisableAlphabet(true);
-      setLoserPopup(true);
-      return;
-    }
-
-    if (payloadData.winnerId === fetchedUser.userId) {
-      setDisableAlphabet(true);
-      setWinnerPopup(true);
-      return;
-    }
+    setWinnerPopup(outcome === "won");
+    setLoserPopup(outcome === "lost");
+    setDrawPop(outcome === "draw");
   };
 
   const userJoin = () => {
@@ -162,8 +147,12 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const onMessageReceived = (payload) => {
-    const payloadData = JSON.parse(payload.body);
-    setPublicChats((prev) => [...prev, payloadData]);
+    let payloadData;
+    try {
+      payloadData = JSON.parse(payload.body);
+    } catch {
+      return; // Rejected / malformed payload: keep the current state.
+    }
     checkGame(payloadData);
   };
 
