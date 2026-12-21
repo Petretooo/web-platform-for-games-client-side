@@ -19,3 +19,4 @@ jobs:
       - run: npm test -- --watchAll=false
         env:
           CI: "true"
+      - run: npm run build
