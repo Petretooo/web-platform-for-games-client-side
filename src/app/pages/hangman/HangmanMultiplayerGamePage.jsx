@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback, useRef, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
@@ -36,6 +36,9 @@ const HangmanMultiplayerGamePage = () => {
   const [usedLetters, setUsedLetters] = useState([]);
   const [currentLetters, setCurrentLetters] = useState([]);
   const [user, setUser] = useState({});
+  const [isGuessing, setIsGuessing] = useState(false);
+  const guessInFlightRef = useRef(false);
+  const snapshotGenerationRef = useRef(0);
   const params = useParams();
   const [userData, setUserData] = useState({
     userId: "",
@@ -86,25 +89,34 @@ const HangmanMultiplayerGamePage = () => {
     }
   }, []);
 
-  const fetchData = useCallback(() => {
+  // FE-06: one canonical snapshot. Game, alphabet and used letters are read
+  // together and applied together, so the UI never mixes versions; a fetch
+  // superseded by a newer one is discarded instead of overwriting it.
+  const fetchData = useCallback(async () => {
+    const generation = ++snapshotGenerationRef.current;
     const fetchedUser = AuthenticationService.getCurrentUser();
     const roomId = params.roomId;
-
-    game.roomService.getRoomGame(roomId, fetchedUser.username).then((fetchedGame) => {
+    try {
+      const [fetchedGame, currentLetters, usedLetters] = await Promise.all([
+        game.roomService.getRoomGame(roomId, fetchedUser.username),
+        game.roomService.getCurrentGameAlphabet(roomId, fetchedUser.username),
+        game.roomService.getUsedLetters(roomId, fetchedUser.username),
+      ]);
+      if (generation !== snapshotGenerationRef.current) {
+        return;
+      }
       setGameState(fetchedGame);
-      GameStatsService.getGameStatsId(fetchedGame.id).then((gameStats) => {
-        checkImage(fetchedGame.numberTries);
-        checkStats(gameStats.gameResult);
-      });
-    });
-
-    game.roomService.getCurrentGameAlphabet(roomId, fetchedUser.username).then((currentLetters) => {
       setCurrentLetters(currentLetters);
-    });
-
-    game.roomService.getUsedLetters(roomId, fetchedUser.username).then((usedLetters) => {
       setUsedLetters(usedLetters);
-    });
+      checkImage(fetchedGame.numberTries);
+      const gameStats = await GameStatsService.getGameStatsId(fetchedGame.id);
+      if (generation !== snapshotGenerationRef.current) {
+        return;
+      }
+      checkStats(gameStats.gameResult);
+    } catch {
+      // Keep the last good snapshot rather than blanking the page.
+    }
   }, [params.roomId, checkImage, checkStats]);
 
   useEffect(() => {
@@ -112,13 +124,27 @@ const HangmanMultiplayerGamePage = () => {
     fetchData();
   }, [fetchData]);
 
-  const updateGame = (letter) => {
+  // FE-06: serialize guesses — one click, one accepted guess. The REST call
+  // applies the guess; only after it succeeds is the WS outcome check sent,
+  // then the display is refreshed from the canonical snapshot. A second click
+  // while a guess is in flight is ignored, and a failed REST call sends no WS.
+  const updateGame = async (letter) => {
+    if (guessInFlightRef.current) {
+      return;
+    }
+    guessInFlightRef.current = true;
+    setIsGuessing(true);
     const fetchedUser = AuthenticationService.getCurrentUser();
-
-    game.roomService.updateGame(params.roomId, fetchedUser.username, letter).then(() => {
-      sendValue(letter);
-      fetchData();
-    });
+    try {
+      await game.roomService.updateGame(params.roomId, fetchedUser.username, letter);
+      sendValue(letter, fetchedUser);
+      await fetchData();
+    } catch {
+      await fetchData();
+    } finally {
+      guessInFlightRef.current = false;
+      setIsGuessing(false);
+    }
   };
 
   const checkGame = (payloadData) => {
@@ -154,12 +180,15 @@ const HangmanMultiplayerGamePage = () => {
       return; // Rejected / malformed payload: keep the current state.
     }
     checkGame(payloadData);
+    // FE-06: a broadcast (including a remote player's guess) refreshes the
+    // canonical snapshot, not just the outcome popups.
+    fetchData();
   };
 
-  const sendValue = (letter) => {
+  const sendValue = (letter, fetchedUser) => {
     send(gameMessageDestination(game.key, params.roomId), {
-      userId: user.userId,
-      senderName: user.username,
+      userId: fetchedUser.userId,
+      senderName: fetchedUser.username,
       message: letter,
       status: "MESSAGE",
     });
@@ -186,7 +215,7 @@ const HangmanMultiplayerGamePage = () => {
                   <div>
                     {currentLetters.map((e) => (
                       <button
-                        disabled={disableAlphabet}
+                        disabled={disableAlphabet || isGuessing}
                         onClick={() => updateGame(e)}
                         key={e}
                         className="alphabet-buttons"

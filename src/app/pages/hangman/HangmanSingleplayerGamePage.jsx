@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback, useRef, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { GAMES } from "../../config/games";
 import GameStatsService from "../../services/GameStatsService";
@@ -21,6 +21,9 @@ const HangmanSingleplayerGamePage = () => {
   const [game, setGame] = useState({});
   const [usedLetters, setUsedLetters] = useState([]);
   const [currentLetters, setCurrentLetters] = useState([]);
+  const [isGuessing, setIsGuessing] = useState(false);
+  const guessInFlightRef = useRef(false);
+  const snapshotGenerationRef = useRef(0);
   const params = useParams();
 
   const checkImage = useCallback(() => {
@@ -49,22 +52,31 @@ const HangmanSingleplayerGamePage = () => {
     }
   }, []);
 
-  const fetchData = useCallback(() => {
-    const gameId = params.gameId;
-    GAMES.hangman.gameService.getGameById(gameId).then((game) => {
+  // FE-06: one canonical snapshot. Game, alphabet and used letters are read
+  // together and applied together, so the UI never mixes versions; a fetch
+  // superseded by a newer one is discarded instead of overwriting it.
+  const fetchData = useCallback(async () => {
+    const generation = ++snapshotGenerationRef.current;
+    try {
+      const [game, currentLetters, usedLetters] = await Promise.all([
+        GAMES.hangman.gameService.getGameById(params.gameId),
+        GAMES.hangman.gameService.getCurrentGameAlphabet(params.gameId),
+        GAMES.hangman.gameService.getUsedLetters(params.gameId),
+      ]);
+      if (generation !== snapshotGenerationRef.current) {
+        return;
+      }
       setGame(game);
-      GameStatsService.getGameStatsId(game.id).then((gameStats) => {
-        checkStats(gameStats.gameResult);
-      });
-    });
-
-    GAMES.hangman.gameService
-      .getCurrentGameAlphabet(params.gameId)
-      .then((currentLetters) => setCurrentLetters(currentLetters));
-
-    GAMES.hangman.gameService
-      .getUsedLetters(params.gameId)
-      .then((usedLetters) => setUsedLetters(usedLetters));
+      setCurrentLetters(currentLetters);
+      setUsedLetters(usedLetters);
+      const gameStats = await GameStatsService.getGameStatsId(game.id);
+      if (generation !== snapshotGenerationRef.current) {
+        return;
+      }
+      checkStats(gameStats.gameResult);
+    } catch {
+      // Keep the last good snapshot rather than blanking the page.
+    }
   }, [params.gameId, checkStats]);
 
   useEffect(() => {
@@ -83,8 +95,24 @@ const HangmanSingleplayerGamePage = () => {
     }
   }, [usedLetters, currentLetters, game, checkImage]);
 
-  const updateGame = (letter) => {
-    GAMES.hangman.gameService.updateGame(params.gameId, letter).then(() => fetchData());
+  // FE-06: serialize guesses — one click, one accepted guess. A second click
+  // while a guess is in flight is ignored, and the display is refreshed only
+  // from the canonical snapshot after the guess settles.
+  const updateGame = async (letter) => {
+    if (guessInFlightRef.current) {
+      return;
+    }
+    guessInFlightRef.current = true;
+    setIsGuessing(true);
+    try {
+      await GAMES.hangman.gameService.updateGame(params.gameId, letter);
+      await fetchData();
+    } catch {
+      await fetchData();
+    } finally {
+      guessInFlightRef.current = false;
+      setIsGuessing(false);
+    }
   };
 
   return (
@@ -109,6 +137,7 @@ const HangmanSingleplayerGamePage = () => {
                       key={e}
                       className="alphabet-buttons"
                       type="button"
+                      disabled={isGuessing}
                     >
                       {e}
                     </button>
