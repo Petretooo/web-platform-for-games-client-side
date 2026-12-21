@@ -47,10 +47,9 @@ test("MESSAGE appends to a JOIN snapshot instead of overwriting it", () => {
   expect(result[1].message).toBe("new");
 });
 
-test("LEAVE clears the history", () => {
-  expect(applyChatDiscussion([msg("alice", "hello")], { status: "LEAVE", messages: [] })).toEqual(
-    [],
-  );
+test("CHAT-03: LEAVE preserves the history", () => {
+  const previous = [msg("alice", "hello")];
+  expect(applyChatDiscussion(previous, { status: "LEAVE", messages: [] })).toBe(previous);
 });
 
 test("malformed payloads never blank the current history", () => {

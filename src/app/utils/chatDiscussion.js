@@ -3,7 +3,7 @@
 // The server sends three kinds of payloads for a room:
 //   JOIN    -> the full persisted history (a snapshot: replace, never append)
 //   MESSAGE -> the single new message (a delta: append, never overwrite)
-//   LEAVE   -> an empty list (the room history was deleted: clear)
+//   LEAVE   -> no messages to apply (a participant left; history is preserved, CHAT-03)
 //
 // The old ChatRoom did `setPublicChats(payloadData.messages)` for every
 // payload, so a second MESSAGE wiped the first message from view.
@@ -24,7 +24,8 @@ export function applyChatDiscussion(previous, discussion) {
       // Delta: append only the new messages, preserving everything already shown.
       return [...previous, ...discussion.messages];
     case "LEAVE":
-      return [];
+      // CHAT-03: one player's leave preserves the other players' history.
+      return previous;
     default:
       // Unknown status: treat a non-empty payload as a snapshot only when it
       // looks like one; otherwise leave history untouched.

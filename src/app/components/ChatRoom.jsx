@@ -41,7 +41,7 @@ const ChatRoom = ({ username, roomId }) => {
       return; // Rejected / malformed payload: keep the current history.
     }
     // JOIN replaces with the history snapshot, MESSAGE appends the delta,
-    // LEAVE clears — never overwrite history on a new message.
+    // LEAVE preserves the history (CHAT-03) — never overwrite history on a new message.
     setPublicChats((prev) => applyChatDiscussion(prev, payloadData));
     const scroll = document.getElementById("scrollbar");
     if (scroll && scroll.scrollHeight) {

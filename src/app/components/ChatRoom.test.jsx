@@ -72,12 +72,12 @@ test("CHAT-01: malformed payloads never blank the history", () => {
   expect(screen.getByText("kept")).toBeInTheDocument();
 });
 
-test("CHAT-01: LEAVE clears the history", () => {
+test("CHAT-03: LEAVE preserves the history", () => {
   render(<ChatRoom username="alice" roomId="room-1" />);
   act(() => capturedOnConnected());
 
-  broadcast({ status: "MESSAGE", messages: [msg("alice", "gone")] });
+  broadcast({ status: "MESSAGE", messages: [msg("alice", "kept")] });
   broadcast({ status: "LEAVE", messages: [] });
 
-  expect(screen.queryByText("gone")).not.toBeInTheDocument();
+  expect(screen.getByText("kept")).toBeInTheDocument();
 });
