@@ -1,70 +1,65 @@
-# Getting Started with Create React App
+# Web Platform for Games — Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React client for the multiplayer games platform (Tic-Tac-Toe, Hangman,
+Dots and Boxes, chat, statistics).
 
-## Available Scripts
+- **Backend repository:** https://github.com/Petretooo/web-platform-for-games-server-microservices
+- **Backend handbook:** https://github.com/Petretooo/web-platform-for-games-server-microservices#readme
 
-In the project directory, you can run:
+## Prerequisites
 
-### `npm start`
+| Tool | Version | How to get it |
+|---|---|---|
+| Node.js | **24** | `.nvmrc` / `.node-version` pin 24; `engines` in `package.json` enforces `node 24.x`, `npm >=11`. Use `nvm use` / `fnm use` if you have one. |
+| npm | **>= 11** | Bundled with Node 24. |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+No global Maven or Java is needed for the frontend.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Quick start
 
-### `npm test`
+The backend must be running first (see the backend README):
+`docker compose up -d` + `./local-stack.sh start` in the backend repo.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+npm ci        # install exactly the lockfile versions (never `npm install`)
+npm start     # http://localhost:3000
+```
 
-### `npm run build`
+`npm start` proxies `/api/*` and the WebSocket endpoints
+(`/tictactoe-ws`, `/hangman-ws`, `/dotsandboxes-ws`, `/chat-ws`) to the
+API gateway at `http://localhost:8080` (see `src/setupProxy.js` and the
+`proxy` field in `package.json`).
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Commands
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+npm ci                  # install dependencies from package-lock.json
+npm start               # dev server (http://localhost:3000)
+npm test                # tests (CI=true npm test -- --watchAll=false for CI)
+npm run lint            # ESLint on src/
+npm run format          # Prettier write
+npm run format:check    # Prettier check
+npm run build           # production build into build/
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+All scripts set `NODE_OPTIONS=--openssl-legacy-provider` via `cross-env`,
+which Create React App 4 needs on modern Node/OpenSSL.
 
-### `npm run eject`
+## Configuration
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Variable | Default | Notes |
+|---|---|---|
+| `REACT_APP_API_BASE_URL` | `""` (relative URLs) | Set only to point at a different API origin; normally the dev proxy / same-origin deployment handles it. |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Troubleshooting
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- **`npm start` fails with OpenSSL / `error:0308010C`** — the scripts
+  already pass `--openssl-legacy-provider`; if you run `react-scripts`
+  directly, add `NODE_OPTIONS=--openssl-legacy-provider` yourself.
+- **WebSocket games never connect** — the backend stack must be up and
+  the gateway reachable on `:8080`; check `src/setupProxy.js` paths
+  against the gateway route table.
+- **Wrong Node version** — `npm ci` may warn about `engines`; switch to
+  Node 24 (`nvm use`) and re-run `npm ci`.
+- **Stale dependencies** — delete `node_modules` and re-run `npm ci`
+  (do not use `npm install`; it can drift from the lockfile CI uses).
