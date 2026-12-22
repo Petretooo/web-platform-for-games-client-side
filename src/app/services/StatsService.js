@@ -3,11 +3,11 @@ import { API } from "../constants/api";
 
 class StatsService {
   async getAllStats() {
-    return await apiClient.get(API.STATS).then((res) => res.data);
+    return await apiClient.get(API.STATISTICS).then((res) => res.data);
   }
 
   async getAllStatsByTitle(title) {
-    return await apiClient.get(`${API.STATS}/${title}`).then((res) => res.data);
+    return await apiClient.get(`${API.STATISTICS}?gameTitle=${title}`).then((res) => res.data);
   }
 }
 

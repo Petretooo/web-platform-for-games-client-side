@@ -7,11 +7,11 @@ class UserService {
   }
 
   async getAuthUser() {
-    return await apiClient.get(API.USERS_AUTH).then((res) => res.data);
+    return await apiClient.get(API.AUTH_ME).then((res) => res.data);
   }
 
   async getUserByName(username) {
-    return await apiClient.get(`${API.USERS}/${username}`).then((res) => res.data);
+    return await apiClient.get(`${API.USERS}/by-username/${username}`).then((res) => res.data);
   }
 
   async getUserById(userId) {
@@ -19,15 +19,7 @@ class UserService {
   }
 
   async postGame(username, email, password) {
-    return await apiClient.post(
-      `${API.USERS}?username=${username}&email=${email}&password=${password}`,
-    );
-  }
-
-  async postUser(gameId, username, email, password) {
-    return await apiClient.put(
-      `${API.USERS}/${gameId}?username=${username}&email=${email}&password=${password}`,
-    );
+    return await apiClient.post(API.USERS, { username, email, password });
   }
 
   async deleteUser(gameId) {

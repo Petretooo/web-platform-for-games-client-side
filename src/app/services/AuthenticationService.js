@@ -6,7 +6,7 @@ import { getStoredJson, removeItem, setStoredJson } from "../utils/storage";
 
 class AuthenticationService {
   signin = (username, password) => {
-    return apiClient.post(API.AUTH_SIGNIN, { username, password }).then((response) => {
+    return apiClient.post(API.AUTH_TOKENS, { username, password }).then((response) => {
       if (response.data.accessToken) {
         setStoredJson(STORAGE_KEYS.USER, response.data);
       }
@@ -19,7 +19,7 @@ class AuthenticationService {
   }
 
   register = async (username, email, password) => {
-    return apiClient.post(API.AUTH_SIGNUP, {
+    return apiClient.post(API.AUTH_REGISTRATIONS, {
       username,
       email,
       password,

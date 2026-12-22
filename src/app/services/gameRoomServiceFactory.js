@@ -6,10 +6,9 @@ import apiClient from "./apiClient";
 // multiplayer game page. Pass { hangmanExtras: true } for Hangman.
 //
 // Every method keeps the return shape of the service it replaces: most
-// resolve to `response.data`, while deleteGameRoom / updateGame /
-// addSecondPlayer resolve to the full axios response. Failures reject
-// with the normalized error from apiError, via apiClient's response
-// interceptor.
+// resolve to `response.data`, while deleteGameRoom resolves to the full
+// axios response. Failures reject with the normalized error from apiError,
+// via apiClient's response interceptor.
 export function createGameRoomService(basePath, { hangmanExtras = false } = {}) {
   const service = {
     getGameRooms() {
@@ -22,7 +21,7 @@ export function createGameRoomService(basePath, { hangmanExtras = false } = {}) 
 
     postGameRoom(gameRoomName, firstUserId) {
       return apiClient
-        .post(`${basePath}/create`, { gameRoomName, firstUserId })
+        .post(basePath, { gameRoomName, firstUserId })
         .then((res) => res.data);
     },
 
@@ -34,35 +33,33 @@ export function createGameRoomService(basePath, { hangmanExtras = false } = {}) 
     // games fetch the room by id only.
     getRoomGame(roomId, username) {
       const url = username
-        ? `${basePath}/room/${roomId}/username/${username}`
-        : `${basePath}/room/${roomId}`;
+        ? `${basePath}/${roomId}/players/${username}/game`
+        : `${basePath}/${roomId}/game`;
       return apiClient.get(url).then((res) => res.data);
     },
 
     joinGameRoom(gameRoomId, userId) {
-      return apiClient.put(`${basePath}/join`, { gameRoomId, userId }).then((res) => res.data);
+      return apiClient.post(`${basePath}/${gameRoomId}/players`, { userId }).then((res) => res.data);
     },
 
     leaveGameRoom(gameRoomId, userId) {
-      return apiClient.put(`${basePath}/leave`, { gameRoomId, userId }).then((res) => res.data);
+      return apiClient.delete(`${basePath}/${gameRoomId}/players/${userId}`).then((res) => res.data);
     },
   };
 
   if (hangmanExtras) {
     service.getUsedLetters = (roomId, username) =>
       apiClient
-        .get(`${basePath}/room/letters/${roomId}/username/${username}`)
+        .get(`${basePath}/${roomId}/players/${username}/moves`)
         .then((response) => response.data);
 
     service.updateGame = (roomId, username, message) =>
-      apiClient.put(`${basePath}/room/try/${roomId}/username/${username}?letter=${message}`);
+      apiClient.post(`${basePath}/${roomId}/players/${username}/moves`, { letter: message });
 
     service.getCurrentGameAlphabet = (roomId, username) =>
       apiClient
-        .get(`${basePath}/room/alphabet/${roomId}/username/${username}`)
+        .get(`${basePath}/${roomId}/players/${username}/alphabet`)
         .then((response) => response.data);
-
-    service.addSecondPlayer = (secondPlayer) => apiClient.get(`${basePath}/add`, { secondPlayer });
   }
 
   return service;

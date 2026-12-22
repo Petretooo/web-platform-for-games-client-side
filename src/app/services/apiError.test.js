@@ -10,7 +10,7 @@ describe("normalizeApiError", () => {
           title: "Conflict",
           status: 409,
           detail: "Fail -> Username is already taken!",
-          instance: "/api/auth/signup",
+          instance: "/api/v1/auth/registrations",
           requestId: "req-1",
         },
       },

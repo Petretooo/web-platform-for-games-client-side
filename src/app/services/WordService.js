@@ -7,7 +7,7 @@ class WordService {
   }
 
   async postWord(page, wordName, level) {
-    return apiClient.post(`${API.WORDS}?page=${page}&wordName=${wordName}&level=${level}`);
+    return apiClient.post(API.WORDS, { wordName, level });
   }
 
   async deleteWord(data) {

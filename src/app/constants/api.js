@@ -3,26 +3,29 @@
 // the game slug (see config/games.js).
 
 export const API = {
-  AUTH_SIGNIN: "/api/auth/signin",
-  AUTH_SIGNUP: "/api/auth/signup",
+  AUTH_TOKENS: "/api/v1/auth/tokens",
+  AUTH_REGISTRATIONS: "/api/v1/auth/registrations",
+  AUTH_ME: "/api/v1/auth/me",
   USERS: "/api/v1/users",
-  USERS_AUTH: "/api/v1/users/auth",
-  WORDS: "/api/v1/words",
-  RANK_TOP_TEN: "/api/v1/rank/topTen",
-  RANK_TOP_MONTH: "/api/v1/rank/topMonth",
-  STATS: "/api/v1/stats",
-  GAME_STATS: "/api/v1/game/stats",
-  ALPHABET: "/api/v1/alphabet",
+  WORDS: "/api/v1/hangman/words",
+  RANKINGS: "/api/v1/hangman/rankings",
+  STATISTICS: "/api/v1/statistics",
   TEST_ALL: "/api/test/all",
   TEST_USER: "/api/test/user",
   TEST_PM: "/api/test/pm",
   TEST_ADMIN: "/api/test/admin",
 };
 
-export const multiplayerApi = (gameKey) => `/api/v1/multiplayer/${gameKey}`;
+// The backend addresses dots-and-boxes by its hyphenated slug; the
+// frontend game key stays "dotsandboxes" for routes and WebSocket
+// destinations.
+const slugFor = (gameKey) => (gameKey === "dotsandboxes" ? "dots-and-boxes" : gameKey);
 
-export const gamesApi = (gameKey) => `/api/v1/games/${gameKey}`;
+export const gamesApi = (gameKey) => `/api/v1/${slugFor(gameKey)}/games`;
 
-export const alphabetApi = (id) => `${API.ALPHABET}/${id}`;
+export const roomsApi = (gameKey) => `/api/v1/${slugFor(gameKey)}/rooms`;
+
+// Backwards-compatible alias for the room base.
+export const multiplayerApi = roomsApi;
 
 export default API;

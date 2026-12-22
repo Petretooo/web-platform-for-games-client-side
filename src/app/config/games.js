@@ -3,7 +3,7 @@ import tictactoeImage from "../img/tictactoe.jpeg";
 import dotsAndBoxesImage from "../img/dotAndBoxes.png";
 import { createGameRoomService } from "../services/gameRoomServiceFactory";
 import { createGameService } from "../services/gameServiceFactory";
-import { gamesApi, multiplayerApi } from "../constants/api";
+import { gamesApi, roomsApi } from "../constants/api";
 import { gameHomeRoute } from "../constants/routes";
 import { wsPathFor } from "../constants/websocket";
 
@@ -26,11 +26,11 @@ const defineGame = ({ key, name, image, alt, hangmanExtras = false }) => ({
   name,
   homeRoute: gameHomeRoute(key),
   wsPath: wsPathFor(key),
-  baseApi: multiplayerApi(key),
+  baseApi: roomsApi(key),
   gameApi: gamesApi(key),
   image,
   alt,
-  roomService: createGameRoomService(multiplayerApi(key), {
+  roomService: createGameRoomService(roomsApi(key), {
     hangmanExtras,
   }),
   gameService: createGameService(gamesApi(key), { hangmanExtras }),

@@ -1,5 +1,4 @@
 import apiClient from "./apiClient";
-import { alphabetApi } from "../constants/api";
 
 // One factory for the three per-game services (Hangman, Tic-Tac-Toe,
 // Dots and Boxes). They differ only in their base path, plus Hangman which
@@ -21,20 +20,18 @@ export function createGameService(gameApi, { hangmanExtras = false } = {}) {
     },
 
     postGame(username) {
-      const url = hangmanExtras ? `${gameApi}/create/${username}` : gameApi;
-      return apiClient.post(url);
+      return hangmanExtras ? apiClient.post(gameApi, { username }) : apiClient.post(gameApi);
     },
   };
 
   if (hangmanExtras) {
-    // The alphabet endpoint is global, not scoped under the game API.
     service.getCurrentGameAlphabet = (id) =>
-      apiClient.get(alphabetApi(id)).then((response) => response.data);
+      apiClient.get(`${gameApi}/${id}/alphabet`).then((response) => response.data);
 
     service.getUsedLetters = (id) =>
-      apiClient.get(`${gameApi}/letters/${id}`).then((response) => response.data);
+      apiClient.get(`${gameApi}/${id}/moves`).then((response) => response.data);
 
-    service.updateGame = (id, letter) => apiClient.put(`${gameApi}/${id}?letter=${letter}`);
+    service.updateGame = (id, letter) => apiClient.post(`${gameApi}/${id}/moves`, { letter });
   }
 
   return service;
