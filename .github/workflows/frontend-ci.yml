@@ -10,9 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # BAS-05: Node version comes from .nvmrc (24), the same pin used
+      # locally; install with `npm ci` so CI and local runs use the exact
+      # lockfile versions.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: ".nvmrc"
           cache: npm
       - run: npm ci
       - run: npm run lint
