@@ -1,5 +1,5 @@
+import { useEffect, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import React, { useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { Alert } from "reactstrap";
 import BackendService from "../../services/BackendService";
@@ -13,9 +13,9 @@ const AdminPage = () => {
       (response) => setContent(response.data),
       (error) => {
         setError(error.toString());
-      }
+      },
     );
-  });
+  }, []);
 
   return (
     <div>

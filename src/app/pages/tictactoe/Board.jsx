@@ -1,19 +1,14 @@
-import React from "react";
-import PropTypes from "prop-types";
 import Square from "./Square";
 
-const Board = ({ disable = false, squares, onClick }) => (
+/**
+ * @param {{ disabled?: boolean, squares: Array<string | null>, onClick: (index: number) => void }} props
+ */
+const Board = ({ disabled = false, squares, onClick }) => (
   <div className="board">
-    {squares.map((square, i) => (
-      <Square disableBoard={disable} key={i} value={square} onClick={() => onClick(i)} />
+    {squares.map((square, index) => (
+      <Square disabled={disabled} key={index} value={square} onClick={() => onClick(index)} />
     ))}
   </div>
 );
-
-Board.propTypes = {
-  disable: PropTypes.bool,
-  squares: PropTypes.arrayOf(PropTypes.string).isRequired,
-  onClick: PropTypes.func.isRequired,
-};
 
 export default Board;

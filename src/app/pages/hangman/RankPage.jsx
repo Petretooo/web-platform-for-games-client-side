@@ -1,35 +1,39 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import RankService from "../../services/RankService";
 import RankComponent from "../../components/hangman/RankComponent";
 import "../../css/games/hangman/wrapperHangman.css";
 
 const RankPage = () => {
-  const [rankTopTen, setRankTopTen] = useState([]);
-  const [rankTopTenMonth, setRankTopTenMonth] = useState([]);
+  const [allTimeRankings, setAllTimeRankings] = useState([]);
+  const [monthlyRankings, setMonthlyRankings] = useState([]);
 
   useEffect(() => {
-    RankService.getRankTopTen().then((res) => setRankTopTen(res));
-    RankService.getRankTopMonth().then((res) => setRankTopTenMonth(res));
+    Promise.all([RankService.getAllTimeRankings(), RankService.getMonthlyRankings()]).then(
+      ([allTime, monthly]) => {
+        setAllTimeRankings(allTime);
+        setMonthlyRankings(monthly);
+      },
+    );
   }, []);
 
   return (
-    <div className="text-center" data-gr-c-s-loaded="true">
+    <div className="text-center">
       <AppNavbar />
       <div className="row">
         <div className="col-sm">
           <h2>Top 10 ever</h2>
-          {rankTopTen && (
+          {allTimeRankings && (
             <div>
-              <RankComponent rankList={rankTopTen} />
+              <RankComponent rankList={allTimeRankings} />
             </div>
           )}
         </div>
         <div className="col-sm">
           <h2>Top 10 for the month</h2>
-          {rankTopTen && (
+          {monthlyRankings && (
             <div>
-              <RankComponent rankList={rankTopTenMonth} />
+              <RankComponent rankList={monthlyRankings} />
             </div>
           )}
         </div>

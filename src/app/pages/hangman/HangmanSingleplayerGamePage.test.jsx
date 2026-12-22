@@ -4,9 +4,9 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import HangmanSingleplayerGamePage from "./HangmanSingleplayerGamePage";
 
 const mockGetGameById = vi.fn();
-const mockGetCurrentGameAlphabet = vi.fn();
+const mockGetAlphabet = vi.fn();
 const mockGetUsedLetters = vi.fn();
-const mockUpdateGame = vi.fn();
+const mockSubmitMove = vi.fn();
 
 vi.mock("react-router-dom", () => ({
   useParams: () => ({ gameId: "42" }),
@@ -16,7 +16,7 @@ vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar()
 vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
 vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
-  default: { getGameStatsId: () => Promise.resolve({ gameResult: "ONGOING" }) },
+  default: { getGameStats: () => Promise.resolve({ gameResult: "ONGOING" }) },
 }));
 vi.mock("../../config/games", () => ({
   GAMES: {
@@ -24,9 +24,9 @@ vi.mock("../../config/games", () => ({
       homeRoute: "/hangman",
       gameService: {
         getGameById: (...args) => mockGetGameById(...args),
-        getCurrentGameAlphabet: (...args) => mockGetCurrentGameAlphabet(...args),
+        getAlphabet: (...args) => mockGetAlphabet(...args),
         getUsedLetters: (...args) => mockGetUsedLetters(...args),
-        updateGame: (...args) => mockUpdateGame(...args),
+        submitMove: (...args) => mockSubmitMove(...args),
       },
     },
   },
@@ -42,9 +42,9 @@ const game = (numberTries) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetGameById.mockResolvedValue(game(5));
-  mockGetCurrentGameAlphabet.mockResolvedValue(["A", "B", "C"]);
+  mockGetAlphabet.mockResolvedValue(["A", "B", "C"]);
   mockGetUsedLetters.mockResolvedValue([]);
-  mockUpdateGame.mockResolvedValue({});
+  mockSubmitMove.mockResolvedValue({});
 });
 
 test("FE-06: initial snapshot shows game, alphabet and used letters together", async () => {
@@ -57,7 +57,7 @@ test("FE-06: initial snapshot shows game, alphabet and used letters together", a
 
 test("FE-06: a double-click while a guess is in flight sends only one guess", async () => {
   let resolveUpdate;
-  mockUpdateGame.mockImplementation(() => new Promise((resolve) => {
+  mockSubmitMove.mockImplementation(() => new Promise((resolve) => {
     resolveUpdate = resolve;
   }));
   render(<HangmanSingleplayerGamePage />);
@@ -67,8 +67,8 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
   fireEvent.click(buttonA);
   fireEvent.click(buttonA);
 
-  expect(mockUpdateGame).toHaveBeenCalledTimes(1);
-  expect(mockUpdateGame).toHaveBeenCalledWith("42", "A");
+  expect(mockSubmitMove).toHaveBeenCalledTimes(1);
+  expect(mockSubmitMove).toHaveBeenCalledWith("42", "A");
   expect(buttonA).toBeDisabled();
 
   await act(async () => {

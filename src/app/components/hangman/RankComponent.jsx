@@ -1,6 +1,6 @@
-import React from "react";
-import PropTypes from "prop-types";
-
+/**
+ * @param {{ rankList?: Array<{ id: string | number, username: string, word: string, score: string | number, date: string }> }} props
+ */
 const RankComponent = ({ rankList = null }) => {
   return (
     <div className="row justify-content-center">
@@ -16,12 +16,12 @@ const RankComponent = ({ rankList = null }) => {
           </thead>
           <tbody>
             {rankList &&
-              rankList.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.username}</td>
-                  <td>{r.word}</td>
-                  <td>{r.score}</td>
-                  <td>{r.date}</td>
+              rankList.map((rank) => (
+                <tr key={rank.id}>
+                  <td>{rank.username}</td>
+                  <td>{rank.word}</td>
+                  <td>{rank.score}</td>
+                  <td>{rank.date}</td>
                 </tr>
               ))}
           </tbody>
@@ -29,18 +29,6 @@ const RankComponent = ({ rankList = null }) => {
       </div>
     </div>
   );
-};
-
-RankComponent.propTypes = {
-  rankList: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      username: PropTypes.string,
-      word: PropTypes.string,
-      score: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      date: PropTypes.string,
-    }),
-  ),
 };
 
 export default RankComponent;

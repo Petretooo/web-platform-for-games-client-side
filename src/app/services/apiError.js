@@ -5,7 +5,7 @@
 // taken from the axios response when available), and callers handle the
 // rejection (UI state, navigation, ...). apiClient's response interceptor
 // applies this to every request, so services do not need per-call
-// handlers; handleApiError remains for code that still catches manually.
+// handlers.
 
 export function normalizeApiError(error) {
   // Already normalized (e.g. by apiClient's response interceptor):
@@ -33,8 +33,4 @@ export function normalizeApiError(error) {
   normalized.response = response;
   normalized.cause = error;
   return normalized;
-}
-
-export function handleApiError(error) {
-  throw normalizeApiError(error);
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useNavigate } from "react-router-dom";
 import WordService from "../../services/WordService";
@@ -6,20 +6,16 @@ import { ROUTES } from "../../constants/routes";
 
 import "../../css/pages/wordPage.css";
 
-const WordComponent = () => {
+const WordPage = () => {
   const [words, setWords] = useState([]);
   const [wordName, setWordName] = useState("");
   const [level, setLevel] = useState("");
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
+  const [isPending, startTransition] = useTransition();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    WordService.getWordsByPage(page).then(({ words, pageCount }) => {
-      setWords(words);
-      setPageCount(pageCount);
-    });
-  }, []);
+  const wordNameId = useId();
+  const levelId = useId();
 
   useEffect(() => {
     WordService.getWordsByPage(page).then(({ words, pageCount }) => {
@@ -28,71 +24,51 @@ const WordComponent = () => {
     });
   }, [page]);
 
-  const remove = (wordName) => {
-    WordService.deleteWord(wordName);
-    setWords([...words].filter((nextWord) => nextWord.wordName !== wordName));
-    renderPages();
+  const handleDeleteWord = (deletedWordName) => {
+    WordService.deleteWord(deletedWordName);
+    setWords((prev) => prev.filter((word) => word.wordName !== deletedWordName));
   };
 
-  const createWord = () => {
+  const handleCreateWord = async (event) => {
+    event.preventDefault();
+    await WordService.createWord(wordName, level);
     setPage(1);
-    WordService.postWord(page, wordName, level);
   };
 
-  const changePage = (e) => {
-    Array.from(document.getElementsByClassName("activePageButton")).forEach((element) =>
-      element.classList.remove("activePageButton"),
-    );
-
-    e.target.classList.add("activePageButton");
-
-    renderPages();
-    setPage(e.target.value);
-    navigate({
-      pathname: ROUTES.WORDS,
-      search: "?page=" + e.target.value,
+  const handlePageChange = (nextPage) => {
+    startTransition(() => {
+      setPage(nextPage);
+      navigate({
+        pathname: ROUTES.WORDS,
+        search: `?page=${nextPage}`,
+      });
     });
   };
 
-  const renderPages = () => {
-    const pages = [];
-    for (let i = 1; i <= pageCount; i++) {
-      pages.push(
-        <li className="page-item">
-          <button className="page-link" value={i} onClick={(e) => changePage(e)} type="button">
-            {i}
-          </button>
-        </li>,
-      );
-    }
-
-    return pages;
-  };
-
   return (
-    <div className="text-center" data-gr-c-s-loaded="true">
+    <div className="text-center">
       <AppNavbar />
-      <form method="get" onSubmit={() => createWord()}>
+      <form onSubmit={handleCreateWord}>
         <input value={page} type="hidden" id="pageInput" name="page" />
-        <label htmlFor="wordnameImput">
+        <label htmlFor={wordNameId}>
           Enter word:
           <input
             value={wordName}
             onChange={(event) => setWordName(event.target.value)}
             type="text"
             className="wordNameInput"
-            id="wordNameInput"
+            id={wordNameId}
             name="wordName"
           />
         </label>
-        <label htmlFor="levelImput">
+        <label htmlFor={levelId}>
           Level of Difficulty:
           <input
             value={level}
             onChange={(event) => setLevel(event.target.value)}
             type="text"
             className="levelInput"
-            id="levelInput"
+            id={levelId}
             name="level"
           />
         </label>
@@ -117,7 +93,10 @@ const WordComponent = () => {
                     <td>{word.wordName}</td>
                     <td>{word.levelDifficulty}</td>
                     <td>
-                      <button className="deleteWordButton" onClick={() => remove(word.wordName)}>
+                      <button
+                        className="deleteWordButton"
+                        onClick={() => handleDeleteWord(word.wordName)}
+                      >
                         Delete
                       </button>
                     </td>
@@ -125,11 +104,25 @@ const WordComponent = () => {
                 ))}
             </tbody>
           </table>
-          <ul className="pagination pagination-lg">{renderPages()}</ul>
+          <ul className="pagination pagination-lg">
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map((nextPage) => (
+              <li key={nextPage} className="page-item">
+                <button
+                  className={`page-link ${nextPage === page ? "activePageButton" : ""}`}
+                  value={nextPage}
+                  onClick={() => handlePageChange(nextPage)}
+                  type="button"
+                  disabled={isPending}
+                >
+                  {nextPage}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
   );
 };
 
-export default WordComponent;
+export default WordPage;

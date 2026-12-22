@@ -2,28 +2,28 @@ import apiClient from "./apiClient";
 import { API } from "../constants/api";
 
 class UserService {
-  async getAllUsers() {
-    return await apiClient.get(API.USERS).then((res) => res.data);
+  getAllUsers() {
+    return apiClient.get(API.USERS).then(({ data }) => data);
   }
 
-  async getAuthUser() {
-    return await apiClient.get(API.AUTH_ME).then((res) => res.data);
+  getAuthenticatedUser() {
+    return apiClient.get(API.AUTH_ME).then(({ data }) => data);
   }
 
-  async getUserByName(username) {
-    return await apiClient.get(`${API.USERS}/by-username/${username}`).then((res) => res.data);
+  getUserByUsername(username) {
+    return apiClient.get(`${API.USERS}/by-username/${username}`).then(({ data }) => data);
   }
 
-  async getUserById(userId) {
-    return await apiClient.get(`${API.USERS}/${userId}`).then((res) => res.data);
+  getUserById(userId) {
+    return apiClient.get(`${API.USERS}/${userId}`).then(({ data }) => data);
   }
 
-  async postGame(username, email, password) {
-    return await apiClient.post(API.USERS, { username, email, password });
+  createUser(username, email, password) {
+    return apiClient.post(API.USERS, { username, email, password });
   }
 
-  async deleteUser(gameId) {
-    return await apiClient.delete(`${API.USERS}/${gameId}`);
+  deleteUser(userId) {
+    return apiClient.delete(`${API.USERS}/${userId}`);
   }
 }
 

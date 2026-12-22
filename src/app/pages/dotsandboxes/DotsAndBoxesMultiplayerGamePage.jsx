@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import AppNavbar from "../../components/AppNavbar";
@@ -12,64 +12,70 @@ import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import "../../css/games/dotsandboxes/dotsAndBoxesGame.css";
 
 const game = GAMES.dotsandboxes;
+const CELL_OFFSET = 60;
 
 const DotsAndBoxesMultiplayerGamePage = () => {
   const [disableBoard, setDisableBoard] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
-  const [drawPopup, setDrawPop] = useState(false);
+  const [drawPopup, setDrawPopup] = useState(false);
 
   const [grid, setGrid] = useState([]);
-  const [user, setUser] = useState({});
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
-      userJoin();
+      subscribe(gameTopicDestination(game.key, params.roomId), handleBroadcast);
+      joinRoom();
     },
   });
 
-  useEffect(() => {
-    setUser(AuthenticationService.getCurrentUser());
-    fetchData();
-  }, [fetchData]);
+  const sendMove = useCallback(
+    (position) => {
+      const currentUser = AuthenticationService.getCurrentUser();
+      send(gameMessageDestination(game.key, params.roomId), {
+        senderId: currentUser.userId,
+        message: position,
+        status: "MESSAGE",
+      });
+    },
+    [params.roomId, send],
+  );
 
-  const fetchData = useCallback(() => {
-    game.roomService.getRoomGame(params.roomId).then((gameDetailsDto) => {
-      setGrid([]);
-      drawGrid(gameDetailsDto);
-    });
-  }, [params.roomId, drawGrid]);
+  const handleEdgeClick = useCallback(
+    (event) => {
+      const { active, fromDot, toDot } = event.target.dataset;
 
-  const drawGrid = useCallback(
-    (gameDetailsDto) => {
+      if (active === "true") {
+        sendMove(`${fromDot}-${toDot}`);
+      }
+    },
+    [sendMove],
+  );
+
+  const renderGrid = useCallback(
+    (gameDetails) => {
       if (
-        !gameDetailsDto ||
-        !Array.isArray(gameDetailsDto.boxDetails) ||
-        !Array.isArray(gameDetailsDto.edges)
+        !gameDetails ||
+        !Array.isArray(gameDetails.boxDetails) ||
+        !Array.isArray(gameDetails.edges)
       ) {
         return; // Rejected / malformed payload: keep the current grid.
       }
-      let createdGird = [];
+      const { boxDetails, edges, gameSize } = gameDetails;
 
-      let boxDetails = gameDetailsDto.boxDetails;
-
-      let edges = gameDetailsDto.edges;
-
-      let gameSize = gameDetailsDto.gameSize;
-
-      let ids = 0;
       let boxId = 0;
       let lineId = 0;
-      const offset = 60;
-      const sx = window.innerWidth / 2 - (gameSize * offset) / 2;
-      const sy = offset * 2.5;
+      let dotId = 0;
+      const originX = window.innerWidth / 2 - (gameSize * CELL_OFFSET) / 2;
+      const originY = CELL_OFFSET * 2.5;
+      const createdGrid = [];
       for (let row = 0; row < gameSize; row++) {
         for (let col = 0; col < gameSize; col++) {
-          var x = sx + col * offset;
-          var y = sy + row * offset;
-          createdGird.push(
-            <>
+          const x = originX + col * CELL_OFFSET;
+          const y = originY + row * CELL_OFFSET;
+          createdGrid.push(
+            <div key={`${row}-${col}`}>
               {row <= gameSize - 2 && col <= gameSize - 2 && (
                 <div
                   className="box"
@@ -92,9 +98,9 @@ const DotsAndBoxesMultiplayerGamePage = () => {
                     backgroundColor: `${edges[lineId].edgeColor}`,
                   }}
                   data-active={edges[lineId].edgeAvailable}
-                  data-line-1={`${edges[lineId].fromDot}`}
-                  data-line-2={`${edges[lineId++].toDot}`}
-                  onClick={handleClick}
+                  data-from-dot={`${edges[lineId].fromDot}`}
+                  data-to-dot={`${edges[lineId++].toDot}`}
+                  onClick={handleEdgeClick}
                 />
               )}
               {row <= gameSize - 2 && (
@@ -107,64 +113,50 @@ const DotsAndBoxesMultiplayerGamePage = () => {
                     backgroundColor: `${edges[lineId].edgeColor}`,
                   }}
                   data-active={edges[lineId].edgeAvailable}
-                  data-line-1={`${edges[lineId].fromDot}`}
-                  data-line-2={`${edges[lineId++].toDot}`}
-                  onClick={handleClick}
+                  data-from-dot={`${edges[lineId].fromDot}`}
+                  data-to-dot={`${edges[lineId++].toDot}`}
+                  onClick={handleEdgeClick}
                 />
               )}
               <div
                 className="dot"
                 style={{ zIndex: col, left: `${x - 5}px`, top: `${y - 5}px` }}
-                data-box={ids}
+                data-box={dotId}
               />
-            </>,
+            </div>,
           );
-          ids++;
+          dotId++;
         }
       }
-      setGrid(createdGird);
+      setGrid(createdGrid);
     },
-    [handleClick],
+    [handleEdgeClick],
   );
 
-  const handleClick = useCallback(
-    (i) => {
-      let active = i.target.dataset.active;
-      let fromDot = i.target.dataset["line-1"];
-      let toDot = i.target.dataset["line-2"];
+  const loadRoomGame = useCallback(() => {
+    game.roomService.getRoomGame(params.roomId).then((gameDetails) => {
+      setGrid([]);
+      renderGrid(gameDetails);
+    });
+  }, [params.roomId, renderGrid]);
 
-      if (active === "true") {
-        sendValue(`${fromDot}-${toDot}`);
-      }
-    },
-    [sendValue],
-  );
+  useEffect(() => {
+    loadRoomGame();
+  }, [loadRoomGame]);
 
-  const sendValue = useCallback(
-    (position) => {
-      const fetchedUser = AuthenticationService.getCurrentUser();
-      send(gameMessageDestination(game.key, params.roomId), {
-        senderId: fetchedUser.userId,
-        message: position,
-        status: "MESSAGE",
-      });
-    },
-    [params.roomId, send],
-  );
+  const applyBroadcast = (broadcast) => {
+    renderGrid(broadcast.gameDetails);
 
-  const checkGame = (payloadData) => {
-    drawGrid(payloadData.gameDetails);
+    const currentUser = AuthenticationService.getCurrentUser();
 
-    const fetchedUser = AuthenticationService.getCurrentUser();
-
-    if (payloadData.senderId === fetchedUser.userId) {
-      if (payloadData.tryAgain === true) {
+    if (broadcast.senderId === currentUser.userId) {
+      if (broadcast.tryAgain === true) {
         setDisableBoard(false);
       } else {
         setDisableBoard(true);
       }
     } else {
-      if (payloadData.tryAgain === true) {
+      if (broadcast.tryAgain === true) {
         setDisableBoard(true);
       } else {
         setDisableBoard(false);
@@ -172,39 +164,39 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     }
 
     // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
-    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    const outcome = deriveGameOutcome(broadcast, currentUser.userId);
     if (isTerminalOutcome(outcome)) {
       setDisableBoard(true);
     }
     setWinnerPopup(outcome === "won");
     setLoserPopup(outcome === "lost");
-    setDrawPop(outcome === "draw");
+    setDrawPopup(outcome === "draw");
   };
 
-  const userJoin = () => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
+  const joinRoom = () => {
+    const currentUser = AuthenticationService.getCurrentUser();
     send(gameMessageDestination(game.key, params.roomId), {
-      senderId: fetchedUser.userId,
+      senderId: currentUser.userId,
       status: "JOIN",
     });
   };
 
-  const onMessageReceived = (payload) => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    let payloadData;
+  const handleBroadcast = (payload) => {
+    const currentUser = AuthenticationService.getCurrentUser();
+    let broadcast;
     try {
-      payloadData = JSON.parse(payload.body);
+      broadcast = JSON.parse(payload.body);
     } catch {
       return; // Rejected / malformed payload: keep the current grid.
     }
-    if (payloadData.gameDetails === null || payloadData.gameDetails === undefined) {
-      if (payloadData.senderId === fetchedUser.userId) {
+    if (broadcast.gameDetails === null || broadcast.gameDetails === undefined) {
+      if (broadcast.senderId === currentUser.userId) {
         setDisableBoard(false);
       } else {
         setDisableBoard(true);
       }
     } else {
-      checkGame(payloadData);
+      applyBroadcast(broadcast);
     }
   };
 
@@ -215,7 +207,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         <Container>
           <Row>
             <Col>
-              {/* <div className="gridUnlocked">{grid}</div> */}
               {disableBoard ? (
                 <div className="gridLocked">{grid}</div>
               ) : (

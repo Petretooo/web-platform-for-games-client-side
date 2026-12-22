@@ -25,7 +25,4 @@ export const gamesApi = (gameKey) => `/api/v1/${slugFor(gameKey)}/games`;
 
 export const roomsApi = (gameKey) => `/api/v1/${slugFor(gameKey)}/rooms`;
 
-// Backwards-compatible alias for the room base.
-export const multiplayerApi = roomsApi;
-
 export default API;

@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import PropTypes from "prop-types";
+import { useId, useState } from "react";
 import { Modal } from "react-bootstrap";
 import AuthenticationService from "../../services/AuthenticationService";
 import "../../css/components/popup.css";
@@ -7,36 +6,45 @@ import "../../css/components/popup.css";
 // One create-room popup for every game, driven by the per-game config
 // entry (see config/games.js). The created room is reported through
 // onRoomCreated so the caller can append it to its room list.
+/**
+ * @param {{
+ *   game: object,
+ *   showCreateRoomPopup?: boolean,
+ *   setShowCreateRoomPopup: (open: boolean) => void,
+ *   onRoomCreated?: (room: object) => void,
+ * }} props
+ */
 const CreateRoomPopup = ({ game, showCreateRoomPopup = false, setShowCreateRoomPopup, onRoomCreated }) => {
   const [gameRoomName, setGameRoomName] = useState("");
-  const handleClose = () => setShowCreateRoomPopup(false);
+  const roomNameId = useId();
 
-  const createGameRoom = (event) => {
+  const closePopup = () => setShowCreateRoomPopup(false);
+
+  const handleCreateRoom = async (event) => {
     event.preventDefault();
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    game.roomService.postGameRoom(gameRoomName, fetchedUser.userId).then((res) => {
-      if (onRoomCreated) {
-        onRoomCreated(res);
-      }
-    });
+    const currentUser = AuthenticationService.getCurrentUser();
+    const createdRoom = await game.roomService.createRoom(gameRoomName, currentUser.userId);
+    if (onRoomCreated) {
+      onRoomCreated(createdRoom);
+    }
   };
 
   return (
     <>
-      <Modal show={showCreateRoomPopup} onHide={handleClose} backdrop="static" keyboard={false}>
+      <Modal show={showCreateRoomPopup} onHide={closePopup} backdrop="static" keyboard={false}>
         <Modal.Header closeButton>
           <Modal.Title>Create room</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <form method="get" onSubmit={createGameRoom}>
-            <label htmlFor="wordNameInput">
+          <form onSubmit={handleCreateRoom}>
+            <label htmlFor={roomNameId}>
               Enter room name:
               <input
                 value={gameRoomName}
                 onChange={(event) => setGameRoomName(event.target.value)}
                 type="text"
-                id="wordNameInput"
-                name="wordName"
+                id={roomNameId}
+                name="gameRoomName"
               />
             </label>
             <button className="pop-up-buttons" type="submit">
@@ -45,20 +53,13 @@ const CreateRoomPopup = ({ game, showCreateRoomPopup = false, setShowCreateRoomP
           </form>
         </Modal.Body>
         <Modal.Footer>
-          <button className="pop-up-buttons" onClick={handleClose}>
+          <button className="pop-up-buttons" onClick={closePopup}>
             Close
           </button>
         </Modal.Footer>
       </Modal>
     </>
   );
-};
-
-CreateRoomPopup.propTypes = {
-  game: PropTypes.object.isRequired,
-  showCreateRoomPopup: PropTypes.bool,
-  setShowCreateRoomPopup: PropTypes.func,
-  onRoomCreated: PropTypes.func,
 };
 
 export default CreateRoomPopup;

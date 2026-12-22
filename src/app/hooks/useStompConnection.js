@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
-import getWsUrl from "../services/WebSocketUrl";
+import buildWsUrl from "../services/websocketUrl";
 
 // One STOMP connection for every lobby, game page and the chat room,
 // replacing the seven hand-rolled SockJS + over(Sock) setups.
@@ -32,7 +32,7 @@ export function useStompConnection(wsPath, { onConnected, onError } = {}) {
       return undefined;
     }
     const client = new Client({
-      webSocketFactory: () => new SockJS(getWsUrl(wsPath)),
+      webSocketFactory: () => new SockJS(buildWsUrl(wsPath)),
       reconnectDelay: 0,
       onConnect: () => {
         setConnected(true);

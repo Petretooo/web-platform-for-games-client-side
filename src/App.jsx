@@ -15,12 +15,12 @@ import {
 //   { path, auth, element } renders the element, or
 //   { path, auth, render }  calls render() for extra props
 //                             (the per-game room page).
-const Home = lazy(() => import("./app/pages/home/HomePage"));
+const HomePage = lazy(() => import("./app/pages/home/HomePage"));
 const StatsPage = lazy(() => import("./app/pages/stats/StatsPage"));
-const Profile = lazy(() => import("./app/pages/profile/ProfilePage"));
-const SignUpPage = lazy(() => import("./app/pages/signup/SignUpPage"));
+const ProfilePage = lazy(() => import("./app/pages/profile/ProfilePage"));
+const SignUpPage = lazy(() => import("./app/pages/auth/SignUpPage"));
 const AdminPage = lazy(() => import("./app/pages/admin/AdminPage"));
-const SignInPage = lazy(() => import("./app/pages/signin/SignInPage"));
+const SignInPage = lazy(() => import("./app/pages/auth/SignInPage"));
 const HangmanSingleplayerGamePage = lazy(() =>
   import("./app/pages/hangman/HangmanSingleplayerGamePage"),
 );
@@ -39,19 +39,19 @@ const DotsAndBoxesHomePage = lazy(() => import("./app/pages/dotsandboxes/DotsAnd
 const DotsAndBoxesMultiplayerGamePage = lazy(() =>
   import("./app/pages/dotsandboxes/DotsAndBoxesMultiplayerGamePage"),
 );
-const MultiplayerRoomPage = lazy(() => import("./app/pages/MultiplayerRoomPage"));
+const MultiplayerRoomPage = lazy(() => import("./app/pages/multiplayer/MultiplayerRoomPage"));
 
-const roomPage = (game) => {
+const roomPageFor = (game) => {
   const RoomPage = () => <MultiplayerRoomPage game={game} />;
   RoomPage.displayName = `RoomPage(${game.key})`;
   return RoomPage;
 };
 
-const ROUTES_TABLE = [
-  { path: ROUTES.ROOT, element: <Home /> },
-  { path: ROUTES.HOME, element: <Home /> },
+const ROUTE_TABLE = [
+  { path: ROUTES.ROOT, element: <HomePage /> },
+  { path: ROUTES.HOME, element: <HomePage /> },
   { path: ROUTES.STATS, element: <StatsPage /> },
-  { path: ROUTES.PROFILE, auth: true, element: <Profile /> },
+  { path: ROUTES.PROFILE, auth: true, element: <ProfilePage /> },
   { path: ROUTES.ADMIN, auth: true, element: <AdminPage /> },
   { path: ROUTES.SIGNIN, element: <SignInPage /> },
   { path: ROUTES.SIGNUP, element: <SignUpPage /> },
@@ -65,7 +65,7 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoute("hangman"),
     auth: true,
-    render: roomPage(GAMES.hangman),
+    render: roomPageFor(GAMES.hangman),
   },
   {
     path: multiplayerRoomRoute("hangman", ":roomId"),
@@ -80,7 +80,7 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoute("tictactoe"),
     auth: true,
-    render: roomPage(GAMES.tictactoe),
+    render: roomPageFor(GAMES.tictactoe),
   },
   {
     path: multiplayerRoomRoute("tictactoe", ":roomId"),
@@ -95,7 +95,7 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoute("dotsandboxes"),
     auth: true,
-    render: roomPage(GAMES.dotsandboxes),
+    render: roomPageFor(GAMES.dotsandboxes),
   },
   {
     path: multiplayerRoomRoute("dotsandboxes", ":roomId"),
@@ -108,7 +108,7 @@ const App = () => (
   <Router>
     <Suspense fallback={null}>
       <Routes>
-        {ROUTES_TABLE.map(({ path, auth, element, render }) => (
+        {ROUTE_TABLE.map(({ path, auth, element, render }) => (
           <Route
             key={path}
             path={path}

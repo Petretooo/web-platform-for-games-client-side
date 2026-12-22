@@ -1,19 +1,23 @@
-import React from "react";
-import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
-import ChatRoom from "../../ChatRoom";
+import ChatRoom from "../ChatRoom";
 
-import "../../../css/components/chatPopup.css";
+import "../../css/components/chatPopup.css";
 
+/**
+ * @param {{
+ *   showChatPopup?: boolean,
+ *   setShowChatPopup: (open: boolean) => void,
+ *   username: string,
+ *   roomId: string,
+ * }} props
+ */
 const ChatPopup = ({ showChatPopup = false, setShowChatPopup, username, roomId }) => {
-  const handleClose = () => setShowChatPopup(false);
-
   return (
     <>
       <Modal
         className="modal-chat-popup"
         show={showChatPopup}
-        onHide={handleClose}
+        onHide={() => setShowChatPopup(false)}
         backdrop="static"
         keyboard={false}
       >
@@ -26,13 +30,6 @@ const ChatPopup = ({ showChatPopup = false, setShowChatPopup, username, roomId }
       </Modal>
     </>
   );
-};
-
-ChatPopup.propTypes = {
-  showChatPopup: PropTypes.bool,
-  setShowChatPopup: PropTypes.bool,
-  username: PropTypes.string,
-  roomId: PropTypes.string,
 };
 
 export default ChatPopup;

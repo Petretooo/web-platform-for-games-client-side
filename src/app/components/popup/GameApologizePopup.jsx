@@ -1,36 +1,26 @@
-import React, { useEffect } from "react";
-import PropTypes from "prop-types";
 import { Button, Modal } from "react-bootstrap";
 
 import "../../css/components/popup.css";
 
-const GameApologizePopup = ({ setShowModal, showApologizeModal = false, setShowApologizeModal }) => {
-  useEffect(() => {
-    setShowModal(false);
-  }, []);
-
-  const handleCloseApologizeModal = () => {
-    setShowApologizeModal(false);
-  };
-
+/**
+ * @param {{
+ *   showApologizeModal?: boolean,
+ *   setShowApologizeModal: (open: boolean) => void,
+ * }} props
+ */
+const GameApologizePopup = ({ showApologizeModal = false, setShowApologizeModal }) => {
   return (
     <>
       <Modal show={showApologizeModal} backdrop="static" keyboard={false}>
         <Modal.Body>
           <h6>Sorry, you can&apos;t join this room, it&apos;s full!</h6>
         </Modal.Body>
-        <Button className="pop-up-buttons" onClick={handleCloseApologizeModal}>
+        <Button className="pop-up-buttons" onClick={() => setShowApologizeModal(false)}>
           Leave
         </Button>
       </Modal>
     </>
   );
-};
-
-GameApologizePopup.propTypes = {
-  setShowModal: PropTypes.func,
-  showApologizeModal: PropTypes.bool,
-  setShowApologizeModal: PropTypes.func,
 };
 
 export default GameApologizePopup;

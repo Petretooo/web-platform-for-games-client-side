@@ -17,10 +17,10 @@
 //    single ?token= on the base URL authenticates the whole connection.
 import AuthenticationService from "./AuthenticationService";
 
-const getWsUrl = (path) => {
+export function buildWsUrl(path) {
   const user = AuthenticationService.getCurrentUser();
   const token = user && user.accessToken ? user.accessToken : "";
   return `${window.location.origin}${path}?token=${encodeURIComponent(token)}`;
-};
+}
 
-export default getWsUrl;
+export default buildWsUrl;

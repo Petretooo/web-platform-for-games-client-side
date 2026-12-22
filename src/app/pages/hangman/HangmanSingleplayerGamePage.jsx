@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { GAMES } from "../../config/games";
 import GameStatsService from "../../services/GameStatsService";
@@ -14,33 +14,26 @@ import hangmanSix from "../../img/hangmanSix.png";
 import "../../css/games/hangman/wrapperHangman.css";
 import "../../css/games/hangman/gamePage.css";
 
+// One image per remaining-tries value; anything above 4 shows the first.
+const HANGMAN_IMAGES = [hangmanSix, hangmanFive, hangmanFour, hangmanThree, hangmanTwo, hangmanOne];
+
 const HangmanSingleplayerGamePage = () => {
-  const [imageHangman, setImageHangman] = useState(hangmanOne);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
   const [game, setGame] = useState({});
   const [usedLetters, setUsedLetters] = useState([]);
-  const [currentLetters, setCurrentLetters] = useState([]);
+  const [alphabet, setAlphabet] = useState([]);
   const [isGuessing, setIsGuessing] = useState(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
   const params = useParams();
 
-  const checkImage = useCallback(() => {
-    if (game.numberTries == 4) {
-      setImageHangman(hangmanTwo);
-    } else if (game.numberTries == 3) {
-      setImageHangman(hangmanThree);
-    } else if (game.numberTries == 2) {
-      setImageHangman(hangmanFour);
-    } else if (game.numberTries == 1) {
-      setImageHangman(hangmanFive);
-    } else if (game.numberTries == 0) {
-      setImageHangman(hangmanSix);
-    }
-  }, [game]);
+  const hangmanImage = useMemo(
+    () => HANGMAN_IMAGES[Math.min(Math.max(game.numberTries ?? 5, 0), 5)],
+    [game.numberTries],
+  );
 
-  const checkStats = useCallback((gameResult) => {
+  const applyGameResult = useCallback((gameResult) => {
     switch (gameResult) {
       case "WON":
         setWinnerPopup(true);
@@ -49,42 +42,42 @@ const HangmanSingleplayerGamePage = () => {
         setLoserPopup(true);
         break;
       default:
+        break;
     }
   }, []);
 
   // FE-06: one canonical snapshot. Game, alphabet and used letters are read
   // together and applied together, so the UI never mixes versions; a fetch
   // superseded by a newer one is discarded instead of overwriting it.
-  const fetchData = useCallback(async () => {
+  const refreshSnapshot = useCallback(async () => {
     const generation = ++snapshotGenerationRef.current;
     try {
-      const [game, currentLetters, usedLetters] = await Promise.all([
+      const [fetchedGame, fetchedAlphabet, fetchedUsedLetters] = await Promise.all([
         GAMES.hangman.gameService.getGameById(params.gameId),
-        GAMES.hangman.gameService.getCurrentGameAlphabet(params.gameId),
+        GAMES.hangman.gameService.getAlphabet(params.gameId),
         GAMES.hangman.gameService.getUsedLetters(params.gameId),
       ]);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
-      setGame(game);
-      setCurrentLetters(currentLetters);
-      setUsedLetters(usedLetters);
-      const gameStats = await GameStatsService.getGameStatsId(game.id);
+      setGame(fetchedGame);
+      setAlphabet(fetchedAlphabet);
+      setUsedLetters(fetchedUsedLetters);
+      const gameStats = await GameStatsService.getGameStats(fetchedGame.id);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
-      checkStats(gameStats.gameResult);
+      applyGameResult(gameStats.gameResult);
     } catch {
       // Keep the last good snapshot rather than blanking the page.
     }
-  }, [params.gameId, checkStats]);
+  }, [params.gameId, applyGameResult]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    refreshSnapshot();
+  }, [refreshSnapshot]);
 
   useEffect(() => {
-    checkImage();
     if (game.tries <= 0) {
       setLoserPopup(true);
     }
@@ -93,22 +86,22 @@ const HangmanSingleplayerGamePage = () => {
         setWinnerPopup(true);
       }
     }
-  }, [usedLetters, currentLetters, game, checkImage]);
+  }, [game]);
 
   // FE-06: serialize guesses — one click, one accepted guess. A second click
   // while a guess is in flight is ignored, and the display is refreshed only
   // from the canonical snapshot after the guess settles.
-  const updateGame = async (letter) => {
+  const submitGuess = async (letter) => {
     if (guessInFlightRef.current) {
       return;
     }
     guessInFlightRef.current = true;
     setIsGuessing(true);
     try {
-      await GAMES.hangman.gameService.updateGame(params.gameId, letter);
-      await fetchData();
+      await GAMES.hangman.gameService.submitMove(params.gameId, letter);
+      await refreshSnapshot();
     } catch {
-      await fetchData();
+      await refreshSnapshot();
     } finally {
       guessInFlightRef.current = false;
       setIsGuessing(false);
@@ -118,7 +111,7 @@ const HangmanSingleplayerGamePage = () => {
   return (
     <div>
       <AppNavbar />
-      <form method="post">
+      <div>
         <Container>
           <Row>
             <Col>
@@ -131,15 +124,15 @@ const HangmanSingleplayerGamePage = () => {
 
               <Row className="rowAlphabet">
                 <div>
-                  {currentLetters.map((e) => (
+                  {alphabet.map((letter) => (
                     <button
-                      onClick={() => updateGame(e)}
-                      key={e}
+                      onClick={() => submitGuess(letter)}
+                      key={letter}
                       className="alphabet-buttons"
                       type="button"
                       disabled={isGuessing}
                     >
-                      {e}
+                      {letter}
                     </button>
                   ))}
                 </div>
@@ -156,13 +149,13 @@ const HangmanSingleplayerGamePage = () => {
                   </h3>
                 </Row>
                 <Row className="rowImage">
-                  <img className="imageGameRow" src={imageHangman} alt="hangman" />
+                  <img className="imageGameRow" src={hangmanImage} alt="hangman" />
                 </Row>
               </Col>
             )}
           </Row>
         </Container>
-      </form>
+      </div>
       {loserPopup && (
         <ResultPopup
           result="lost"

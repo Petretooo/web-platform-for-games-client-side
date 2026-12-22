@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { useStompConnection } from "../../hooks/useStompConnection";
@@ -10,20 +9,30 @@ import { multiplayerRoomRoute } from "../../constants/routes";
 // One lobby popup for every game, driven by the per-game config entry
 // (see config/games.js): the room service, WebSocket destinations and the
 // room route all derive from `game`.
+/**
+ * @param {{
+ *   game: object,
+ *   room: object,
+ *   setRoom: (room: object) => void,
+ *   user: object,
+ *   showLobby?: boolean,
+ *   setShowLobby: (open: boolean) => void,
+ *   setShowModal: (open: boolean) => void,
+ * }} props
+ */
 const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowLobby, setShowModal }) => {
   const navigate = useNavigate();
-  const startedRef = useRef(false);
+  const countdownStartedRef = useRef(false);
   const joinedRoomIdRef = useRef(null);
 
-  const [disabledButton, setDisabledButton] = useState(false);
-  const [seconds, setSeconds] = useState(7);
-  const [userReady, setUserReady] = useState(false);
-  const [otherUser, setOtherUser] = useState("");
-  const [otherStatus, setOtherStatus] = useState("");
+  const [isReady, setIsReady] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(7);
+  const [opponentName, setOpponentName] = useState("");
+  const [opponentStatus, setOpponentStatus] = useState("");
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      subscribe(lobbyTopicDestination(game.key, room.gameRoomId), onMessageReceived);
-      userJoin();
+      subscribe(lobbyTopicDestination(game.key, room.gameRoomId), handleBroadcast);
+      joinLobby();
     },
   });
 
@@ -34,57 +43,21 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
       return;
     }
     joinedRoomIdRef.current = room.gameRoomId;
-    game.roomService.joinGameRoom(room.gameRoomId, user.userId).then((res) => {
+    game.roomService.joinRoom(room.gameRoomId, user.userId).then((res) => {
       setRoom(res);
     });
     setShowModal(false);
   }, [game, room.gameRoomId, user.userId, setRoom, setShowModal]);
 
-  const userJoin = () => {
-    send(lobbyMessageDestination(game.key, room.gameRoomId), {
-      senderUsername: user.username,
-      senderStatus: "JOIN",
-    });
-  };
+  const bothReady = opponentStatus === "READY" && Boolean(opponentName) && isReady;
 
-  const onMessageReceived = (payload) => {
-    const payloadData = JSON.parse(payload.body);
-
-    if (payloadData.senderUsername !== user.username) {
-      setOtherUser(payloadData.senderUsername);
-      setOtherStatus(payloadData.senderStatus);
-    }
-  };
-
-  const sendValue = (status) => {
-    send(lobbyMessageDestination(game.key, room.gameRoomId), {
-      senderUsername: user.username,
-      senderStatus: status,
-    });
-  };
-
-  const handleCloseLobby = () => {
-    if (room.firstUser != null && room.secondUser != null) {
-      game.roomService.leaveGameRoom(room.gameRoomId, user.userId).then((res) => {
-        setRoom(res);
-      });
-    }
-    setShowLobby(false);
-  };
-
-  const handleReady = () => {
-    sendValue("READY");
-    setUserReady(true);
-    setDisabledButton(true);
-  };
-
-  const startGame = () => {
-    if (startedRef.current) {
+  useEffect(() => {
+    if (!bothReady || countdownStartedRef.current) {
       return;
     }
-    startedRef.current = true;
+    countdownStartedRef.current = true;
     const interval = setInterval(() => {
-      setSeconds((prev) => {
+      setCountdownSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
           navigate(multiplayerRoomRoute(game.key, room.gameRoomId));
@@ -93,19 +66,49 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
         return prev - 1;
       });
     }, 1000);
+    return () => clearInterval(interval);
+  }, [bothReady, game.key, navigate, room.gameRoomId]);
+
+  const joinLobby = () => {
+    send(lobbyMessageDestination(game.key, room.gameRoomId), {
+      senderUsername: user.username,
+      senderStatus: "JOIN",
+    });
   };
 
-  const checkToStart = () => {
-    const check = otherStatus === "READY" && otherUser && userReady;
-    if (check) {
-      startGame();
+  const handleBroadcast = (payload) => {
+    const broadcast = JSON.parse(payload.body);
+
+    if (broadcast.senderUsername !== user.username) {
+      setOpponentName(broadcast.senderUsername);
+      setOpponentStatus(broadcast.senderStatus);
     }
-    return check;
+  };
+
+  const sendLobbyMessage = (status) => {
+    send(lobbyMessageDestination(game.key, room.gameRoomId), {
+      senderUsername: user.username,
+      senderStatus: status,
+    });
+  };
+
+  const closeLobby = () => {
+    if (room.firstUser != null && room.secondUser != null) {
+      game.roomService.leaveRoom(room.gameRoomId, user.userId).then((res) => {
+        setRoom(res);
+      });
+    }
+    setShowLobby(false);
+  };
+
+  const markReady = () => {
+    sendLobbyMessage("READY");
+    setIsReady(true);
   };
 
   return (
     <>
-      <Modal show={showLobby} onHide={handleCloseLobby} backdrop="static" keyboard={false}>
+      <Modal show={showLobby} onHide={closeLobby} backdrop="static" keyboard={false}>
         <Modal.Header closeButton>
           <Modal.Title>Room name: {room.gameRoomName}</Modal.Title>
         </Modal.Header>
@@ -113,36 +116,26 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
           {user.username}
           <button
             className="pop-up-buttons lobby"
-            onClick={handleReady}
-            disabled={disabledButton}
+            onClick={markReady}
+            disabled={isReady}
           >
             Ready
           </button>
-          {otherUser && otherStatus && (
+          {opponentName && opponentStatus && (
             <h5>
-              {otherUser} - {otherStatus}
+              {opponentName} - {opponentStatus}
             </h5>
           )}
         </Modal.Body>
         <Modal.Footer>
-          {checkToStart() && <h6>The game is about to start after {seconds} seconds.</h6>}
-          <button className="pop-up-buttons" onClick={handleCloseLobby}>
+          {bothReady && <h6>The game is about to start after {countdownSeconds} seconds.</h6>}
+          <button className="pop-up-buttons" onClick={closeLobby}>
             Close
           </button>
         </Modal.Footer>
       </Modal>
     </>
   );
-};
-
-GameLobbyPopup.propTypes = {
-  game: PropTypes.object.isRequired,
-  room: PropTypes.object,
-  setRoom: PropTypes.func,
-  user: PropTypes.object,
-  showLobby: PropTypes.bool,
-  setShowLobby: PropTypes.func,
-  setShowModal: PropTypes.func,
 };
 
 export default GameLobbyPopup;

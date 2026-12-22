@@ -1,45 +1,36 @@
-import React, { useState } from "react";
+import { useId, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useNavigate } from "react-router-dom";
-import { Container } from "reactstrap";
-import { Form, Alert, FormGroup, Label, Row, Col } from "reactstrap";
+import { Container, Form, FormGroup, Label, Row, Col, Alert } from "reactstrap";
 import AuthenticationService from "../../services/AuthenticationService";
 import { ROUTES } from "../../constants/routes";
 import "../../css/pages/signIn.css";
 
-const SignIn = () => {
+const SignInPage = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const usernameId = useId();
+  const passwordId = useId();
 
-  const changeHandler = (event) => {
+  const handleChange = (event) => {
     const { name, value } = event.target;
-
-    switch (name) {
-      case "username":
-        setUsername(value);
-        break;
-      case "password":
-        setPassword(value);
-        break;
-      default:
-        setError(value);
-        break;
+    if (name === "username") {
+      setUsername(value);
+    } else if (name === "password") {
+      setPassword(value);
     }
   };
 
-  const doLogin = async (event) => {
+  const handleSignIn = async (event) => {
     event.preventDefault();
-
-    AuthenticationService.signin(username, password).then(
-      () => {
-        navigate(ROUTES.ROOT);
-      },
-      () => {
-        setError("Can not signin successfully ! Please check username/password again");
-      },
-    );
+    try {
+      await AuthenticationService.signin(username, password);
+      navigate(ROUTES.ROOT);
+    } catch {
+      setError("Can not signin successfully ! Please check username/password again");
+    }
   };
 
   return (
@@ -48,36 +39,36 @@ const SignIn = () => {
       <Container fluid>
         <Row style={{ marginTop: "20px" }}>
           <Col sm="12" md={{ size: 3, offset: 4 }}>
-            <Form onSubmit={doLogin}>
+            <Form onSubmit={handleSignIn}>
               <FormGroup>
-                <Label for="username">
+                <Label htmlFor={usernameId}>
                   <strong>Username</strong>
                 </Label>
                 <input
                   className="input-data"
                   type="text"
                   name="username"
-                  id="username"
+                  id={usernameId}
                   value={username}
                   placeholder="Enter username"
                   autoComplete="username"
-                  onChange={changeHandler}
+                  onChange={handleChange}
                 />
               </FormGroup>
 
               <FormGroup>
-                <Label for="password">
+                <Label htmlFor={passwordId}>
                   <strong>Password</strong>
                 </Label>
                 <input
                   className="input-data"
                   type="password"
                   name="password"
-                  id="password"
+                  id={passwordId}
                   value={password}
                   placeholder="Enter Password"
                   autoComplete="password"
-                  onChange={changeHandler}
+                  onChange={handleChange}
                 />
               </FormGroup>
 
@@ -93,4 +84,4 @@ const SignIn = () => {
   );
 };
 
-export default SignIn;
+export default SignInPage;

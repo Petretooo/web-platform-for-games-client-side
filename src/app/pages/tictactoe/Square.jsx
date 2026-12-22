@@ -1,20 +1,16 @@
-import React from "react";
-import PropTypes from "prop-types";
+import { memo } from "react";
 
-const Square = ({ disableBoard = false, value = null, onClick }) => {
+/**
+ * @param {{ disabled?: boolean, value?: string | null, onClick: (index: number) => void }} props
+ */
+const Square = ({ disabled = false, value = null, onClick }) => {
   const style = value ? `squares ${value}` : `squares`;
 
   return (
-    <button disabled={disableBoard} className={style} onClick={onClick}>
+    <button disabled={disabled} className={style} onClick={onClick}>
       {value}
     </button>
   );
 };
 
-Square.propTypes = {
-  disableBoard: PropTypes.bool,
-  value: PropTypes.string,
-  onClick: PropTypes.func.isRequired,
-};
-
-export default Square;
+export default memo(Square);

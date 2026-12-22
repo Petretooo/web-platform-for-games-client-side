@@ -1,24 +1,28 @@
-import React from "react";
-import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
 
 import "../../css/components/popup.css";
 
+/**
+ * @param {{
+ *   room: object,
+ *   user: object,
+ *   showModal?: boolean,
+ *   setShowModal: (open: boolean) => void,
+ *   setShowLobbyPopup: (open: boolean) => void,
+ *   setShowApologizeModal: (open: boolean) => void,
+ * }} props
+ */
 const GameRoomJoinPopup = ({
   room,
   user,
   showModal = false,
   setShowModal,
   setShowLobbyPopup,
-  setShowApoligizeModel,
+  setShowApologizeModal,
 }) => {
-  const handleClose = () => setShowModal(false);
+  const closePopup = () => setShowModal(false);
 
-  const join = () => {
-    checkWhichModalToOpen();
-  };
-
-  const checkWhichModalToOpen = () => {
+  const resolveJoinTarget = () => {
     if (room.firstUser == null && room.secondUser == null) {
       setShowLobbyPopup(true);
     } else if (
@@ -31,11 +35,11 @@ const GameRoomJoinPopup = ({
       if (room.firstUser.userId === user.userId || room.secondUser.userId === user.userId) {
         setShowLobbyPopup(true);
       } else {
-        setShowApoligizeModel(true);
+        setShowApologizeModal(true);
       }
       setShowModal(false);
     }
-    handleClose();
+    closePopup();
   };
 
   return (
@@ -43,7 +47,7 @@ const GameRoomJoinPopup = ({
       <Modal
         className="modal-popup"
         show={showModal}
-        onHide={handleClose}
+        onHide={closePopup}
         backdrop="static"
         keyboard={false}
       >
@@ -52,26 +56,16 @@ const GameRoomJoinPopup = ({
         </Modal.Header>
         <Modal.Body className="modal-popup">Do you want to join this room?</Modal.Body>
         <Modal.Footer>
-          <button className="pop-up-buttons" onClick={handleClose}>
+          <button className="pop-up-buttons" onClick={closePopup}>
             Close
           </button>
-          <button className="pop-up-buttons" onClick={() => join()}>
+          <button className="pop-up-buttons" onClick={resolveJoinTarget}>
             Join
           </button>
         </Modal.Footer>
       </Modal>
     </>
   );
-};
-
-GameRoomJoinPopup.propTypes = {
-  room: PropTypes.object,
-  setRoom: PropTypes.func,
-  user: PropTypes.object,
-  showModal: PropTypes.bool,
-  setShowModal: PropTypes.func,
-  setShowWaitingModal: PropTypes.func,
-  setShowApoligizeModel: PropTypes.func,
 };
 
 export default GameRoomJoinPopup;

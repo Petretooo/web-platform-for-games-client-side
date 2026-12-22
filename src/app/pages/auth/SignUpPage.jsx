@@ -1,37 +1,34 @@
-import React, { useState } from "react";
+import { useId, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { Container } from "reactstrap";
-import { Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
+import { Container, Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
-import Authentication from "../../services/AuthenticationService";
+import AuthenticationService from "../../services/AuthenticationService";
 
 import "../../css/pages/signUp.css";
 
-const validEmailRegex = RegExp(
-  /^(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i,
-);
+const EMAIL_PATTERN =
+  /^(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i;
 
-const validateForm = (errors) => {
-  let valid = true;
-  Object.values(errors).forEach((val) => val.length > 0 && (valid = false));
-  return valid;
-};
+const isFormValid = (errors) => !Object.values(errors).some((value) => value.length > 0);
 
-const SignUp = () => {
+const SignUpPage = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [successful, setSuccessful] = useState(false);
-  const [validForm, setValidForm] = useState(true);
+  const [isValidForm, setIsValidForm] = useState(true);
   const [errors, setErrors] = useState({
     username: "",
     email: "",
     password: "",
   });
+  const usernameId = useId();
+  const emailId = useId();
+  const passwordId = useId();
 
-  const changeHandler = (event) => {
+  const handleChange = (event) => {
     const { name, value } = event.target;
 
     const nextErrors = { ...errors };
@@ -41,7 +38,7 @@ const SignUp = () => {
         setUsername(value);
         break;
       case "email":
-        nextErrors.email = validEmailRegex.test(value) ? "" : "Email is not valid!";
+        nextErrors.email = EMAIL_PATTERN.test(value) ? "" : "Email is not valid!";
         setEmail(value);
         break;
       case "password":
@@ -55,31 +52,20 @@ const SignUp = () => {
     setErrors(nextErrors);
   };
 
-  const signUp = (e) => {
-    e.preventDefault();
-    const valid = validateForm(errors);
-    setValidForm(valid);
-    if (valid) {
-      Authentication.register(username, email, password).then(
-        () => {
-          setMessage("Successful created account!");
-          setSuccessful(true);
-        },
-        (error) => {
-          setSuccessful(false);
-          setMessage(error.toString());
-        },
-      );
+  const handleSignUp = async (event) => {
+    event.preventDefault();
+    const valid = isFormValid(errors);
+    setIsValidForm(valid);
+    if (!valid) {
+      return;
     }
-  };
-
-  const showAlert = () => {
-    if (message) {
-      if (successful) {
-        return <Alert variant="success">{message}</Alert>;
-      } else {
-        return <Alert variant="danger">{message}</Alert>;
-      }
+    try {
+      await AuthenticationService.register(username, email, password);
+      setMessage("Successful created account!");
+      setSuccessful(true);
+    } catch (error) {
+      setSuccessful(false);
+      setMessage(error.toString());
     }
   };
 
@@ -90,64 +76,60 @@ const SignUp = () => {
         <Row>
           <Col sm="12" md={{ size: 4, offset: 4 }}>
             <h2>Register User</h2>
-            <Form onSubmit={signUp}>
-              <FormGroup controlId="forUsername">
-                <Label for="username">Username</Label>
+            <Form onSubmit={handleSignUp}>
+              <FormGroup>
+                <Label htmlFor={usernameId}>Username</Label>
                 <Input
                   type="text"
                   placeholder="Enter username"
                   name="username"
-                  id="username"
+                  id={usernameId}
                   value={username}
                   autoComplete="username"
-                  onChange={changeHandler}
+                  onChange={handleChange}
                 />
                 {errors.username && <Alert variant="danger">{errors.username}</Alert>}
               </FormGroup>
 
-              <FormGroup controlId="formEmail">
-                <Label for="email">Email</Label>
+              <FormGroup>
+                <Label htmlFor={emailId}>Email</Label>
                 <Input
                   required
                   type="text"
                   placeholder="Enter Email"
                   name="email"
-                  id="email"
+                  id={emailId}
                   value={email}
                   autoComplete="email"
-                  onChange={changeHandler}
+                  onChange={handleChange}
                 />
                 {errors.email && <Alert variant="danger">{errors.email}</Alert>}
               </FormGroup>
 
-              <FormGroup controlId="formPassword">
-                <Label for="password">Password</Label>
+              <FormGroup>
+                <Label htmlFor={passwordId}>Password</Label>
                 <Input
                   required
                   type="password"
                   placeholder="Enter Password"
                   name="password"
-                  id="password"
+                  id={passwordId}
                   value={password}
                   autoComplete="password"
-                  onChange={changeHandler}
+                  onChange={handleChange}
                 />
-                {errors.password && (
-                  <Alert key="errorspassword" variant="danger">
-                    {errors.password}
-                  </Alert>
-                )}
+                {errors.password && <Alert variant="danger">{errors.password}</Alert>}
               </FormGroup>
 
               <button type="submit" className="sign-up">
                 Create
               </button>
-              {!validForm && (
-                <Alert key="validForm" variant="danger">
-                  Please check the inputs again!
-                </Alert>
+              {!isValidForm && (
+                <Alert variant="danger">Please check the inputs again!</Alert>
               )}
-              <div>{showAlert()}</div>
+              {message && (
+                <Alert variant={successful ? "success" : "danger"}>{message}</Alert>
+              )}
             </Form>
           </Col>
         </Row>
@@ -156,4 +138,4 @@ const SignUp = () => {
   );
 };
 
-export default SignUp;
+export default SignUpPage;

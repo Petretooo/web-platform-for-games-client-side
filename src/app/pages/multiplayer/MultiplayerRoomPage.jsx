@@ -1,17 +1,18 @@
-import React from "react";
-import PropTypes from "prop-types";
 import { Container, Row } from "reactstrap";
-import AppNavbar from "../components/AppNavbar";
-import GameRoomJoinPopup from "../components/popup/GameRoomJoinPopup";
-import GameApologizePopup from "../components/popup/GameApologizePopup";
-import CreateRoomPopup from "../components/popup/CreateRoomPopup";
-import GameLobbyPopup from "../components/popup/GameLobbyPopup";
-import { useGameRoom } from "../hooks/useGameRoom";
-import "../css/pages/MultiplayerRoomPage.css";
+import AppNavbar from "../../components/AppNavbar";
+import GameRoomJoinPopup from "../../components/popup/GameRoomJoinPopup";
+import GameApologizePopup from "../../components/popup/GameApologizePopup";
+import CreateRoomPopup from "../../components/popup/CreateRoomPopup";
+import GameLobbyPopup from "../../components/popup/GameLobbyPopup";
+import { useGameRoom } from "../../hooks/useGameRoom";
+import "../../css/pages/MultiplayerRoomPage.css";
 
 // One room-list page for every game, driven by the per-game config entry
 // (see config/games.js): the room service, popups and thumbnail all come
 // from `game` via useGameRoom and the shared popups.
+/**
+ * @param {{ game: object }} props
+ */
 const MultiplayerRoomPage = ({ game }) => {
   const {
     user,
@@ -26,9 +27,9 @@ const MultiplayerRoomPage = ({ game }) => {
     setShowCreateRoomPopup,
     showApologizeModal,
     setShowApologizeModal,
-    joinUser,
-    createGameRoom,
-    addGameRoom,
+    selectRoom,
+    openCreateRoomPopup,
+    appendRoom,
   } = useGameRoom(game);
 
   return (
@@ -40,7 +41,7 @@ const MultiplayerRoomPage = ({ game }) => {
             id="addGame"
             className="btn btn-lg btn-secondary"
             type="button"
-            onClick={() => createGameRoom()}
+            onClick={openCreateRoomPopup}
           >
             <p className="button-plus">+</p>
           </button>
@@ -48,7 +49,12 @@ const MultiplayerRoomPage = ({ game }) => {
         <Row className="rowRooms">
           {gameRooms &&
             gameRooms.map((room) => (
-              <label htmlFor="s1" id="slide1" key={room.gameRoomId}>
+              <button
+                type="button"
+                className="room-card"
+                key={room.gameRoomId}
+                onClick={() => selectRoom(room)}
+              >
                 <h6 className="gameRoomTitle">{room.gameRoomName}</h6>
                 <img
                   className="room"
@@ -56,27 +62,23 @@ const MultiplayerRoomPage = ({ game }) => {
                   height="100%"
                   width="100%"
                   alt={game.alt}
-                  defaultValue={"idGame"}
-                  onClick={() => joinUser(room)}
                 />
-              </label>
+              </button>
             ))}
         </Row>
       </Container>
       {showModal && gameRoom && (
         <GameRoomJoinPopup
           room={gameRoom}
-          setRoom={setGameRoom}
           user={user}
           showModal={showModal}
           setShowModal={setShowModal}
           setShowLobbyPopup={setShowLobbyPopup}
-          setShowApoligizeModel={setShowApologizeModal}
+          setShowApologizeModal={setShowApologizeModal}
         />
       )}
       {showApologizeModal && (
         <GameApologizePopup
-          setShowModal={setShowModal}
           showApologizeModal={showApologizeModal}
           setShowApologizeModal={setShowApologizeModal}
         />
@@ -86,7 +88,7 @@ const MultiplayerRoomPage = ({ game }) => {
           game={game}
           showCreateRoomPopup={showCreateRoomPopup}
           setShowCreateRoomPopup={setShowCreateRoomPopup}
-          onRoomCreated={addGameRoom}
+          onRoomCreated={appendRoom}
         />
       )}
       {showLobbyPopup && gameRoom && (
@@ -102,10 +104,6 @@ const MultiplayerRoomPage = ({ game }) => {
       )}
     </div>
   );
-};
-
-MultiplayerRoomPage.propTypes = {
-  game: PropTypes.object.isRequired,
 };
 
 export default MultiplayerRoomPage;

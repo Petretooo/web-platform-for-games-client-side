@@ -2,16 +2,16 @@ import apiClient from "./apiClient";
 import { API } from "../constants/api";
 
 class WordService {
-  async getWordsByPage(page) {
-    return await apiClient.get(`${API.WORDS}?page=${page}`).then((res) => res.data);
+  getWordsByPage(page) {
+    return apiClient.get(`${API.WORDS}?page=${page}`).then(({ data }) => data);
   }
 
-  async postWord(page, wordName, level) {
+  createWord(wordName, level) {
     return apiClient.post(API.WORDS, { wordName, level });
   }
 
-  async deleteWord(data) {
-    return await apiClient.delete(`${API.WORDS}/${data}`);
+  deleteWord(wordName) {
+    return apiClient.delete(`${API.WORDS}/${wordName}`);
   }
 }
 

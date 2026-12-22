@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Nav,
   Navbar,
@@ -13,37 +13,16 @@ import { ROUTES, gameHomeRoute } from "../constants/routes";
 import "../css/components/appNavbar.css";
 
 const AppNavbar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [showUser, setShowUser] = useState(false);
-  const [showAdmin, setShowAdmin] = useState(false);
-  const [username, setUsername] = useState(undefined);
-  const [login, setLogin] = useState(false);
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const user = AuthenticationService.getCurrentUser();
+  const isLoggedIn = Boolean(user);
+  const isAdmin = Boolean(user?.authorities?.some((authority) => authority.authority === "ROLE_ADMIN"));
 
-    if (user) {
-      const roles = [];
-      user.authorities.forEach((authority) => {
-        roles.push(authority.authority);
-      });
-
-      setShowUser(true);
-      setShowAdmin(roles.includes("ROLE_ADMIN"));
-      setLogin(true);
-      setUsername(user.username);
-    }
-  }, []);
-
-  const signOut = () => {
+  const handleSignOut = () => {
     AuthenticationService.signOut();
     navigate(ROUTES.HOME);
     navigate(0);
-  };
-
-  const toggle = () => {
-    setIsOpen(!isOpen);
   };
 
   return (
@@ -58,35 +37,35 @@ const AppNavbar = () => {
         <NavLink className="nav-links-central" href={ROUTES.STATS}>
           Stats
         </NavLink>
-        {showUser && (
+        {isLoggedIn && (
           <NavLink className="nav-links-central" href={ROUTES.HANGMAN}>
             Hangman
           </NavLink>
         )}
-        {showUser && (
+        {isLoggedIn && (
           <NavLink className="nav-links-central" href={gameHomeRoute("tictactoe")}>
             Tic-Tac-Toe
           </NavLink>
         )}
-        {showUser && (
+        {isLoggedIn && (
           <NavLink className="nav-links-central" href={gameHomeRoute("dotsandboxes")}>
             Dots and boxes
           </NavLink>
         )}
-        {showAdmin && (
+        {isAdmin && (
           <NavLink className="nav-links-central" href={ROUTES.ADMIN}>
             Admin
           </NavLink>
         )}
       </Nav>
-      <NavbarToggler onClick={toggle} />
-      {login ? (
+      <NavbarToggler />
+      {isLoggedIn ? (
         <Nav>
           <NavbarText className="welcome-message">Welcome, </NavbarText>
           <NavLink className="userlink" href={ROUTES.PROFILE}>
-            {username}
+            {user.username}
           </NavLink>
-          <NavLink className="endlinks" href="#" onClick={signOut}>
+          <NavLink className="endlinks" href="#" onClick={handleSignOut}>
             Sign Out
           </NavLink>
         </Nav>

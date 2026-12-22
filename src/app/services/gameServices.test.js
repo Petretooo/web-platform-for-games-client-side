@@ -27,7 +27,7 @@ describe("createGameRoomService", () => {
     apiClient.get.mockResolvedValue(ok([{ gameRoomId: 1 }]));
     const service = createGameRoomService("/api/v1/tictactoe/rooms");
 
-    await expect(service.getGameRooms()).resolves.toEqual([{ gameRoomId: 1 }]);
+    await expect(service.getRooms()).resolves.toEqual([{ gameRoomId: 1 }]);
     expect(apiClient.get).toHaveBeenCalledWith("/api/v1/tictactoe/rooms");
   });
 
@@ -36,18 +36,18 @@ describe("createGameRoomService", () => {
     apiClient.delete.mockResolvedValue(ok({ gameRoomId: 2 }));
     const service = createGameRoomService("/api/v1/dots-and-boxes/rooms");
 
-    await service.postGameRoom("Room A", 7);
+    await service.createRoom("Room A", 7);
     expect(apiClient.post).toHaveBeenCalledWith("/api/v1/dots-and-boxes/rooms", {
       gameRoomName: "Room A",
       firstUserId: 7,
     });
 
-    await service.joinGameRoom(2, 7);
+    await service.joinRoom(2, 7);
     expect(apiClient.post).toHaveBeenCalledWith("/api/v1/dots-and-boxes/rooms/2/players", {
       userId: 7,
     });
 
-    await service.leaveGameRoom(2, 7);
+    await service.leaveRoom(2, 7);
     expect(apiClient.delete).toHaveBeenCalledWith("/api/v1/dots-and-boxes/rooms/2/players/7");
   });
 
@@ -67,8 +67,8 @@ describe("createGameRoomService", () => {
   it("only exposes the Hangman extras when requested", async () => {
     const plain = createGameRoomService("/api/v1/tictactoe/rooms");
     expect(plain.getUsedLetters).toBeUndefined();
-    expect(plain.updateGame).toBeUndefined();
-    expect(plain.getCurrentGameAlphabet).toBeUndefined();
+    expect(plain.submitMove).toBeUndefined();
+    expect(plain.getAlphabet).toBeUndefined();
 
     apiClient.get.mockResolvedValue(ok(["a", "b"]));
     apiClient.put.mockResolvedValue({ status: 200 });
@@ -81,13 +81,13 @@ describe("createGameRoomService", () => {
       "/api/v1/hangman/rooms/3/players/alice/moves",
     );
 
-    await hangman.updateGame(3, "alice", "x");
+    await hangman.submitMove(3, "alice", "x");
     expect(apiClient.post).toHaveBeenCalledWith(
       "/api/v1/hangman/rooms/3/players/alice/moves",
       { letter: "x" },
     );
 
-    await hangman.getCurrentGameAlphabet(3, "alice");
+    await hangman.getAlphabet(3, "alice");
     expect(apiClient.get).toHaveBeenCalledWith(
       "/api/v1/hangman/rooms/3/players/alice/alphabet",
     );
@@ -99,7 +99,7 @@ describe("createGameRoomService", () => {
     const failure = new Error("boom");
     apiClient.get.mockRejectedValue(failure);
     const service = createGameRoomService("/api/v1/tictactoe/rooms");
-    await expect(service.getGameRooms()).rejects.toBe(failure);
+    await expect(service.getRooms()).rejects.toBe(failure);
   });
 });
 
@@ -111,9 +111,9 @@ describe("createGameService", () => {
 
     await service.getGameById(1);
     expect(apiClient.get).toHaveBeenCalledWith("/api/v1/tictactoe/games/1");
-    await service.postGame();
+    await service.createGame();
     expect(apiClient.post).toHaveBeenCalledWith("/api/v1/tictactoe/games");
-    expect(service.updateGame).toBeUndefined();
+    expect(service.submitMove).toBeUndefined();
   });
 
   it("creates Hangman games for a username and exposes Hangman extras", async () => {
@@ -124,16 +124,16 @@ describe("createGameService", () => {
       hangmanExtras: true,
     });
 
-    await service.postGame("alice");
+    await service.createGame("alice");
     expect(apiClient.post).toHaveBeenCalledWith("/api/v1/hangman/games", { username: "alice" });
 
-    await service.getCurrentGameAlphabet(5);
+    await service.getAlphabet(5);
     expect(apiClient.get).toHaveBeenCalledWith("/api/v1/hangman/games/5/alphabet");
 
     await service.getUsedLetters(5);
     expect(apiClient.get).toHaveBeenCalledWith("/api/v1/hangman/games/5/moves");
 
-    await service.updateGame(5, "z");
+    await service.submitMove(5, "z");
     expect(apiClient.post).toHaveBeenCalledWith("/api/v1/hangman/games/5/moves", { letter: "z" });
   });
 });
@@ -149,12 +149,12 @@ describe("GAMES config", () => {
       expect(game.baseApi).toBe(`/api/v1/${slug}/rooms`);
       expect(game.gameApi).toBe(`/api/v1/${slug}/games`);
       expect(game.image).toBeTruthy();
-      expect(typeof game.roomService.getGameRooms).toBe("function");
-      expect(typeof game.gameService.getAllGames).toBe("function");
+      expect(typeof game.roomService.getRooms).toBe("function");
+      expect(typeof game.gameService.getGames).toBe("function");
     }
     // Only Hangman gets the extra endpoints.
     expect(GAMES.hangman.roomService.getUsedLetters).toBeDefined();
     expect(GAMES.tictactoe.roomService.getUsedLetters).toBeUndefined();
-    expect(GAMES.dotsandboxes.gameService.updateGame).toBeUndefined();
+    expect(GAMES.dotsandboxes.gameService.submitMove).toBeUndefined();
   });
 });

@@ -5,26 +5,26 @@ import { STORAGE_KEYS } from "../constants/storageKeys";
 import { getStoredJson, removeItem, setStoredJson } from "../utils/storage";
 
 class AuthenticationService {
-  signin = (username, password) => {
+  signin(username, password) {
     return apiClient.post(API.AUTH_TOKENS, { username, password }).then((response) => {
       if (response.data.accessToken) {
         setStoredJson(STORAGE_KEYS.USER, response.data);
       }
       return response.data;
     });
-  };
+  }
 
   signOut() {
     removeItem(STORAGE_KEYS.USER);
   }
 
-  register = async (username, email, password) => {
+  register(username, email, password) {
     return apiClient.post(API.AUTH_REGISTRATIONS, {
       username,
       email,
       password,
     });
-  };
+  }
 
   getCurrentUser() {
     // Corrupt stored user: treat as signed out instead of crashing.
@@ -33,8 +33,8 @@ class AuthenticationService {
 
   checkAuthority(user) {
     if (!user) {
-      // String.prototype.replace() returns a new string and navigates
-      // nowhere; assign the href to actually redirect.
+      // Assign the href to actually redirect (String.prototype.replace()
+      // would only return a new string and navigate nowhere).
       window.location.href = ROUTES.SIGNIN;
       return false;
     }

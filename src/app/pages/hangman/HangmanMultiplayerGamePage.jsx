@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
@@ -20,47 +20,40 @@ import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
 import { deriveGameOutcome } from "../../utils/gameOutcome";
 import ResultPopup from "../../components/popup/ResultPopup";
-import ChatPopup from "../../components/popup/hangman/ChatPopup";
+import ChatPopup from "../../components/popup/ChatPopup";
 
-const game = GAMES.hangman;
+const hangmanConfig = GAMES.hangman;
+
+// One image per remaining-tries value; anything above 4 shows the first.
+const HANGMAN_IMAGES = [hangmanSix, hangmanFive, hangmanFour, hangmanThree, hangmanTwo, hangmanOne];
 
 const HangmanMultiplayerGamePage = () => {
-  const [imageHangman, setImageHangman] = useState(hangmanOne);
   const [chatPopup, setChatPopup] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
-  const [drawPopup, setDrawPop] = useState(false);
+  const [drawPopup, setDrawPopup] = useState(false);
   const [disableAlphabet, setDisableAlphabet] = useState(false);
-  const [gameState, setGameState] = useState({});
+  const [game, setGame] = useState({});
   const [usedLetters, setUsedLetters] = useState([]);
-  const [currentLetters, setCurrentLetters] = useState([]);
-  const [user, setUser] = useState({});
+  const [alphabet, setAlphabet] = useState([]);
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
   const [isGuessing, setIsGuessing] = useState(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
   const params = useParams();
-  const { send, subscribe } = useStompConnection(game.wsPath, {
+  const { send, subscribe } = useStompConnection(hangmanConfig.wsPath, {
     onConnected: () => {
-      subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
-      userJoin();
+      subscribe(gameTopicDestination(hangmanConfig.key, params.roomId), handleBroadcast);
+      joinRoom();
     },
   });
 
-  const checkImage = useCallback((tries) => {
-    if (tries == 4) {
-      setImageHangman(hangmanTwo);
-    } else if (tries === 3) {
-      setImageHangman(hangmanThree);
-    } else if (tries === 2) {
-      setImageHangman(hangmanFour);
-    } else if (tries === 1) {
-      setImageHangman(hangmanFive);
-    } else if (tries === 0) {
-      setImageHangman(hangmanSix);
-    }
-  }, []);
+  const hangmanImage = useMemo(
+    () => HANGMAN_IMAGES[Math.min(Math.max(game.numberTries ?? 5, 0), 5)],
+    [game.numberTries],
+  );
 
-  const checkStats = useCallback((gameResult) => {
+  const applyGameResult = useCallback((gameResult) => {
     switch (gameResult) {
       case "WON":
         setDisableAlphabet(true);
@@ -72,7 +65,7 @@ const HangmanMultiplayerGamePage = () => {
         break;
       case "DRAW":
         setDisableAlphabet(true);
-        setDrawPop(true);
+        setDrawPopup(true);
         break;
       default:
         break;
@@ -82,187 +75,178 @@ const HangmanMultiplayerGamePage = () => {
   // FE-06: one canonical snapshot. Game, alphabet and used letters are read
   // together and applied together, so the UI never mixes versions; a fetch
   // superseded by a newer one is discarded instead of overwriting it.
-  const fetchData = useCallback(async () => {
+  const refreshSnapshot = useCallback(async () => {
     const generation = ++snapshotGenerationRef.current;
-    const fetchedUser = AuthenticationService.getCurrentUser();
+    const currentUser = AuthenticationService.getCurrentUser();
     const roomId = params.roomId;
     try {
-      const [fetchedGame, currentLetters, usedLetters] = await Promise.all([
-        game.roomService.getRoomGame(roomId, fetchedUser.username),
-        game.roomService.getCurrentGameAlphabet(roomId, fetchedUser.username),
-        game.roomService.getUsedLetters(roomId, fetchedUser.username),
+      const [fetchedGame, fetchedAlphabet, fetchedUsedLetters] = await Promise.all([
+        hangmanConfig.roomService.getRoomGame(roomId, currentUser.username),
+        hangmanConfig.roomService.getAlphabet(roomId, currentUser.username),
+        hangmanConfig.roomService.getUsedLetters(roomId, currentUser.username),
       ]);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
-      setGameState(fetchedGame);
-      setCurrentLetters(currentLetters);
-      setUsedLetters(usedLetters);
-      checkImage(fetchedGame.numberTries);
-      const gameStats = await GameStatsService.getGameStatsId(fetchedGame.id);
+      setGame(fetchedGame);
+      setAlphabet(fetchedAlphabet);
+      setUsedLetters(fetchedUsedLetters);
+      const gameStats = await GameStatsService.getGameStats(fetchedGame.id);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
-      checkStats(gameStats.gameResult);
+      applyGameResult(gameStats.gameResult);
     } catch {
       // Keep the last good snapshot rather than blanking the page.
     }
-  }, [params.roomId, checkImage, checkStats]);
+  }, [params.roomId, applyGameResult]);
 
   useEffect(() => {
-    setUser(AuthenticationService.getCurrentUser());
-    fetchData();
-  }, [fetchData]);
+    refreshSnapshot();
+  }, [refreshSnapshot]);
 
   // FE-06: serialize guesses — one click, one accepted guess. The REST call
   // applies the guess; only after it succeeds is the WS outcome check sent,
   // then the display is refreshed from the canonical snapshot. A second click
   // while a guess is in flight is ignored, and a failed REST call sends no WS.
-  const updateGame = async (letter) => {
+  const submitGuess = async (letter) => {
     if (guessInFlightRef.current) {
       return;
     }
     guessInFlightRef.current = true;
     setIsGuessing(true);
-    const fetchedUser = AuthenticationService.getCurrentUser();
+    const currentUser = AuthenticationService.getCurrentUser();
     try {
-      await game.roomService.updateGame(params.roomId, fetchedUser.username, letter);
-      sendValue(letter, fetchedUser);
-      await fetchData();
+      await hangmanConfig.roomService.submitMove(params.roomId, currentUser.username, letter);
+      sendGuess(letter, currentUser);
+      await refreshSnapshot();
     } catch {
-      await fetchData();
+      await refreshSnapshot();
     } finally {
       guessInFlightRef.current = false;
       setIsGuessing(false);
     }
   };
 
-  const checkGame = (payloadData) => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
+  const applyBroadcast = (broadcast) => {
+    const currentUser = AuthenticationService.getCurrentUser();
 
-    if (payloadData.userOutOfTriesId === fetchedUser.userId) {
+    if (broadcast.userOutOfTriesId === currentUser.userId) {
       setDisableAlphabet(true);
     }
 
     // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
-    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    const outcome = deriveGameOutcome(broadcast, currentUser.userId);
     if (outcome !== "none") {
       setDisableAlphabet(true);
     }
     setWinnerPopup(outcome === "won");
     setLoserPopup(outcome === "lost");
-    setDrawPop(outcome === "draw");
+    setDrawPopup(outcome === "draw");
   };
 
-  const userJoin = () => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    send(gameMessageDestination(game.key, params.roomId), {
-      senderName: fetchedUser.userId,
+  const joinRoom = () => {
+    const currentUser = AuthenticationService.getCurrentUser();
+    send(gameMessageDestination(hangmanConfig.key, params.roomId), {
+      senderName: currentUser.userId,
       status: "JOIN",
     });
   };
 
-  const onMessageReceived = (payload) => {
-    let payloadData;
+  const handleBroadcast = (payload) => {
+    let broadcast;
     try {
-      payloadData = JSON.parse(payload.body);
+      broadcast = JSON.parse(payload.body);
     } catch {
       return; // Rejected / malformed payload: keep the current state.
     }
-    checkGame(payloadData);
+    applyBroadcast(broadcast);
     // FE-06: a broadcast (including a remote player's guess) refreshes the
     // canonical snapshot, not just the outcome popups.
-    fetchData();
+    refreshSnapshot();
   };
 
-  const sendValue = (letter, fetchedUser) => {
-    send(gameMessageDestination(game.key, params.roomId), {
-      userId: fetchedUser.userId,
-      senderName: fetchedUser.username,
+  const sendGuess = (letter, currentUser) => {
+    send(gameMessageDestination(hangmanConfig.key, params.roomId), {
+      userId: currentUser.userId,
+      senderName: currentUser.username,
       message: letter,
       status: "MESSAGE",
     });
   };
 
-  const openChatPopup = () => {
-    setChatPopup(true);
-  };
-
   return (
     <div>
       <AppNavbar />
-      <form method="post">
+      <div>
         {user && (
           <Container>
             <Row>
               <Col>
                 <Row className="rowLetters">
                   <h3 className="usedLetters">Used letters: {usedLetters}</h3>
-                  <h3>Number tries remaining: {gameState.numberTries}</h3>
+                  <h3>Number tries remaining: {game.numberTries}</h3>
                 </Row>
                 <Row className="rowAlphabet">
                   <div>
-                    {currentLetters.map((e) => (
+                    {alphabet.map((letter) => (
                       <button
                         disabled={disableAlphabet || isGuessing}
-                        onClick={() => updateGame(e)}
-                        key={e}
+                        onClick={() => submitGuess(letter)}
+                        key={letter}
                         className="alphabet-buttons"
                         type="button"
                       >
-                        {e}
+                        {letter}
                       </button>
                     ))}
                   </div>
                 </Row>
               </Col>
-              {gameState.hiddenWord && (
+              {game.hiddenWord && (
                 <Col>
                   <Row className="rowWord">
                     <h2 id="titleId" style={{ textAlign: "center" }}>
                       Hangman Game
                     </h2>
                     <h3 className="hiddenWord" style={{ textAlign: "center" }}>
-                      {gameState.hiddenWord.split("").join(" ")}
+                      {game.hiddenWord.split("").join(" ")}
                     </h3>
                   </Row>
                   <Row className="rowImage">
-                    <img className="imageGameRow" src={imageHangman} alt="hangman" />
+                    <img className="imageGameRow" src={hangmanImage} alt="hangman" />
                   </Row>
                 </Col>
               )}
-              <button className="chatButtonShow" type="button" onClick={() => openChatPopup()}>
+              <button className="chatButtonShow" type="button" onClick={() => setChatPopup(true)}>
                 Chat
               </button>
-              {/* <Col>
-                <ChatRoom username={user.username} roomId={params.roomId} />
-              </Col> */}
             </Row>
           </Container>
         )}
-      </form>
+      </div>
       {loserPopup && (
         <ResultPopup
           result="lost"
           show={loserPopup}
-          homePath={game.homeRoute}
-          word={gameState.currentWord}
+          homePath={hangmanConfig.homeRoute}
+          word={game.currentWord}
         />
       )}
       {winnerPopup && (
         <ResultPopup
           result="won"
           show={winnerPopup}
-          homePath={game.homeRoute}
-          word={gameState.currentWord}
+          homePath={hangmanConfig.homeRoute}
+          word={game.currentWord}
         />
       )}
       {drawPopup && (
         <ResultPopup
           result="draw"
           show={drawPopup}
-          homePath={game.homeRoute}
-          word={gameState.currentWord}
+          homePath={hangmanConfig.homeRoute}
+          word={game.currentWord}
         />
       )}
       {chatPopup && (

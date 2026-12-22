@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import Board from "./Board";
@@ -15,44 +15,30 @@ import "../../css/games/tictactoe/tictactoeGame.css";
 const game = GAMES.tictactoe;
 
 const TicTacToeMultiplayerGamePage = () => {
-  const [renderHistory, setRenderHistyory] = useState([Array(9).fill(null)][0]);
-
+  const [squares, setSquares] = useState(Array(9).fill(null));
   const [disableBoard, setDisableBoard] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
-  const [drawPopup, setDrawPop] = useState(false);
+  const [drawPopup, setDrawPopup] = useState(false);
 
-  const [user, setUser] = useState({});
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
-      userJoin();
+      subscribe(gameTopicDestination(game.key, params.roomId), handleBroadcast);
+      joinRoom();
     },
   });
 
-  const fetchData = useCallback(() => {
-    game.roomService.getRoomGame(params.roomId).then(() => {});
-  }, [params.roomId]);
-
-  useEffect(() => {
-    setUser(AuthenticationService.getCurrentUser());
-    fetchData();
-  }, [fetchData]);
-
-  const handleClick = (i) => {
-    sendValue(i);
-  };
-
-  const checkGame = (payloadData) => {
+  const applyBroadcast = (broadcast) => {
     // Never blank the board on a rejected / malformed payload.
-    if (Array.isArray(payloadData.squares)) {
-      setRenderHistyory(payloadData.squares);
+    if (Array.isArray(broadcast.squares)) {
+      setSquares(broadcast.squares);
     }
-    const fetchedUser = AuthenticationService.getCurrentUser();
+    const currentUser = AuthenticationService.getCurrentUser();
 
-    if (payloadData.senderId === fetchedUser.userId) {
-      if (payloadData.tryAgain === true) {
+    if (broadcast.senderId === currentUser.userId) {
+      if (broadcast.tryAgain === true) {
         setDisableBoard(false);
       } else {
         setDisableBoard(true);
@@ -62,50 +48,50 @@ const TicTacToeMultiplayerGamePage = () => {
     }
 
     // One canonical outcome (isDraw / winnerId / loserId) -> exactly one popup.
-    const outcome = deriveGameOutcome(payloadData, fetchedUser.userId);
+    const outcome = deriveGameOutcome(broadcast, currentUser.userId);
     if (isTerminalOutcome(outcome)) {
       setDisableBoard(true);
     }
     setWinnerPopup(outcome === "won");
     setLoserPopup(outcome === "lost");
-    setDrawPop(outcome === "draw");
+    setDrawPopup(outcome === "draw");
   };
 
-  const userJoin = () => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
+  const joinRoom = () => {
+    const currentUser = AuthenticationService.getCurrentUser();
     send(gameMessageDestination(game.key, params.roomId), {
-      senderId: fetchedUser.userId,
+      senderId: currentUser.userId,
       status: "JOIN",
     });
   };
 
-  const onMessageReceived = (payload) => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    let payloadData;
+  const handleBroadcast = (payload) => {
+    const currentUser = AuthenticationService.getCurrentUser();
+    let broadcast;
     try {
-      payloadData = JSON.parse(payload.body);
+      broadcast = JSON.parse(payload.body);
     } catch {
       return; // Rejected / malformed payload: keep the current board.
     }
-    if (payloadData.squares === null || payloadData.squares === undefined) {
-      if (payloadData.senderId === fetchedUser.userId) {
+    if (broadcast.squares === null || broadcast.squares === undefined) {
+      if (broadcast.senderId === currentUser.userId) {
         setDisableBoard(false);
       } else {
         setDisableBoard(true);
       }
     } else {
-      checkGame(payloadData);
+      applyBroadcast(broadcast);
     }
   };
 
-  const sendValue = (position) => {
-    // Read the current user fresh, as userJoin does, instead of relying on
+  const sendMove = (position) => {
+    // Read the current user fresh, as joinRoom does, instead of relying on
     // the `user` state captured at mount.
-    const fetchedUser = AuthenticationService.getCurrentUser();
+    const currentUser = AuthenticationService.getCurrentUser();
     send(gameMessageDestination(game.key, params.roomId), {
-      senderId: fetchedUser.userId,
+      senderId: currentUser.userId,
       message: position,
-      squares: renderHistory,
+      squares,
       status: "MESSAGE",
     });
   };
@@ -117,7 +103,7 @@ const TicTacToeMultiplayerGamePage = () => {
         <Container>
           <Row>
             <Col>
-              <Board disable={disableBoard} squares={renderHistory} onClick={handleClick} />
+              <Board disabled={disableBoard} squares={squares} onClick={sendMove} />
             </Col>
             <Col>
               <ChatRoom username={user.username} roomId={params.roomId} />

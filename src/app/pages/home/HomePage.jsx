@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useNavigate } from "react-router-dom";
 import "../../css/pages/slider.css";
@@ -9,41 +9,34 @@ import hangman from "../../img/hangman.jpg";
 import tictactoe from "../../img/tictactoe.jpeg";
 import dotsAndBoxes from "../../img/dotAndBoxes.png";
 
-const Home = () => {
+const GAME_CARDS = [
+  { route: gameHomeRoute("hangman"), image: hangman, alt: "Hangman game" },
+  { route: gameHomeRoute("dotsandboxes"), image: dotsAndBoxes, alt: "Dots and Boxes game" },
+  { route: gameHomeRoute("tictactoe"), image: tictactoe, alt: "Tic-Tac-Toe game" },
+];
+
+const HomePage = () => {
   // Remember the selected card across navigation (e.g. going back from a
   // game page) so the carousel does not always reset to Hangman.
-  const [selectedIndex, setSelectedIndex] = React.useState(() => {
-    try {
-      const saved = parseInt(getItem(STORAGE_KEYS.HOME_SELECTED_GAME), 10);
-      return [0, 1, 2].includes(saved) ? saved : 0;
-    } catch {
-      return 0;
-    }
+  const [selectedIndex, setSelectedIndex] = useState(() => {
+    const saved = parseInt(getItem(STORAGE_KEYS.HOME_SELECTED_GAME), 10);
+    return [0, 1, 2].includes(saved) ? saved : 0;
   });
   const navigate = useNavigate();
 
-  const routes = [
-    gameHomeRoute("hangman"),
-    gameHomeRoute("dotsandboxes"),
-    gameHomeRoute("tictactoe"),
-  ];
+  const selectCard = (index) => {
+    setSelectedIndex(index);
+    // Storage unavailable (private mode etc.) - selection still works in-memory.
+    setItem(STORAGE_KEYS.HOME_SELECTED_GAME, String(index));
+  };
 
   // First click on a card slides it to the center; clicking the centered
   // card again navigates to its game page.
   const handleCardClick = (index) => {
     if (selectedIndex === index) {
-      navigate(routes[index]);
+      navigate(GAME_CARDS[index].route);
     } else {
-      check(index);
-    }
-  };
-
-  const check = (index) => {
-    setSelectedIndex(index);
-    try {
-      setItem(STORAGE_KEYS.HOME_SELECTED_GAME, String(index));
-    } catch {
-      // Storage unavailable (private mode etc.) - selection still works in-memory.
+      selectCard(index);
     }
   };
 
@@ -61,52 +54,31 @@ const Home = () => {
       >
         <div>
           <section id="slider" className="mb-5">
-            <input
-              type="radio"
-              name="slider"
-              id="s1"
-              checked={selectedIndex === 0}
-              onChange={() => check(0)}
-            />
-            <input
-              type="radio"
-              name="slider"
-              id="s2"
-              checked={selectedIndex === 1}
-              onChange={() => check(1)}
-            />
-            <input
-              type="radio"
-              name="slider"
-              id="s3"
-              checked={selectedIndex === 2}
-              onChange={() => check(2)}
-            />
-            <label htmlFor="s1" id="slide1" onClick={() => handleCardClick(0)}>
-              <img className="fea" src={hangman} height="100%" width="100%" alt="Hangman game" />
-            </label>
-            <label htmlFor="s2" id="slide2" onClick={() => handleCardClick(1)}>
-              <img
-                className="fea"
-                src={dotsAndBoxes}
-                height="100%"
-                width="100%"
-                alt="Dots and Boxes game"
+            {GAME_CARDS.map((card, index) => (
+              <input
+                key={card.alt}
+                type="radio"
+                name="slider"
+                id={`s${index + 1}`}
+                checked={selectedIndex === index}
+                onChange={() => selectCard(index)}
               />
-            </label>
-            <label htmlFor="s3" id="slide3" onClick={() => handleCardClick(2)}>
-              <img
-                className="fea"
-                src={tictactoe}
-                height="100%"
-                width="100%"
-                alt="Tic-Tac-Toe game"
-              />
-            </label>
+            ))}
+            {GAME_CARDS.map((card, index) => (
+              <label
+                key={card.alt}
+                htmlFor={`s${index + 1}`}
+                id={`slide${index + 1}`}
+                onClick={() => handleCardClick(index)}
+              >
+                <img className="fea" src={card.image} height="100%" width="100%" alt={card.alt} />
+              </label>
+            ))}
           </section>
         </div>
       </div>
     </div>
   );
 };
-export default Home;
+
+export default HomePage;

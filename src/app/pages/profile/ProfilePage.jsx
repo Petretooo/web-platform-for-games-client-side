@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { Link } from "react-router-dom";
 import { Button, Container } from "reactstrap";
@@ -7,25 +7,11 @@ import { Alert } from "react-bootstrap";
 import AuthenticationService from "../../services/AuthenticationService";
 import { ROUTES } from "../../constants/routes";
 
-const Profile = () => {
-  const [user, setUser] = useState(undefined);
-  const [roles, setRoles] = useState("");
+const formatAuthorities = (authorities) =>
+  authorities.map((authority) => authority.authority).join(" ");
 
-  useEffect(() => {
-    const fetchUser = AuthenticationService.getCurrentUser();
-    setUser(fetchUser);
-    if (fetchUser) {
-      setRoles(userAuthorities(fetchUser.authorities));
-    }
-  }, []);
-
-  const userAuthorities = (authorities) => {
-    let auth = "";
-    authorities.forEach((authority) => {
-      auth = auth + " " + authority.authority;
-    });
-    return auth;
-  };
+const ProfilePage = () => {
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
 
   return (
     <div>
@@ -38,7 +24,7 @@ const Profile = () => {
               <ul>
                 <li>Username: {user.username}</li>
                 <li>Access Token: {user.accessToken}</li>
-                <li>Authorities: {roles}</li>
+                <li>Authorities: {formatAuthorities(user.authorities)}</li>
                 <li>Id: {user.userId}</li>
               </ul>
             </Alert>
@@ -60,4 +46,4 @@ const Profile = () => {
   );
 };
 
-export default Profile;
+export default ProfilePage;

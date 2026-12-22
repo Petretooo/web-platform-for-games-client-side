@@ -1,4 +1,3 @@
-import React from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { Link } from "react-router-dom";
 import { ROUTES, multiplayerRoute } from "../../constants/routes";
@@ -10,18 +9,16 @@ const TicTacToeHomePage = () => {
   return (
     <div>
       <AppNavbar />
-      <form className="html" method="post">
-        <div className="cover-container d-flex w-100 h-100 p-3 mx-auto flex-column">
-          <h1>Tic-Tac-Toe</h1>
-          <hr />
-          <Link className="btn btn-lg buttonHangman" to={multiplayerRoute("tictactoe")}>
-            Multi-player
-          </Link>
-          <Link className="btn btn-lg buttonHangman" to={ROUTES.ROOT}>
-            Back to home
-          </Link>
-        </div>
-      </form>
+      <div className="cover-container d-flex w-100 h-100 p-3 mx-auto flex-column">
+        <h1>Tic-Tac-Toe</h1>
+        <hr />
+        <Link className="btn btn-lg buttonHangman" to={multiplayerRoute("tictactoe")}>
+          Multi-player
+        </Link>
+        <Link className="btn btn-lg buttonHangman" to={ROUTES.ROOT}>
+          Back to home
+        </Link>
+      </div>
     </div>
   );
 };

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AuthenticationService from "../services/AuthenticationService";
 
 // Shared state for the multiplayer room-list page, used by the single
 // MultiplayerRoomPage for every game. Loads the current user and the
 // game's rooms, and tracks which popups are open.
 export function useGameRoom(game) {
-  const [user, setUser] = useState({});
+  const [user] = useState(() => AuthenticationService.getCurrentUser());
   const [gameRooms, setGameRooms] = useState([]);
   const [gameRoom, setGameRoom] = useState(null);
   const [showModal, setShowModal] = useState(false);
@@ -13,23 +13,25 @@ export function useGameRoom(game) {
   const [showCreateRoomPopup, setShowCreateRoomPopup] = useState(false);
   const [showApologizeModal, setShowApologizeModal] = useState(false);
 
-  useEffect(() => {
-    const fetchedUser = AuthenticationService.getCurrentUser();
-    setUser(fetchedUser);
-    game.roomService.getGameRooms().then((res) => setGameRooms(res));
+  const loadRooms = useCallback(() => {
+    game.roomService.getRooms().then((rooms) => setGameRooms(rooms));
   }, [game]);
 
-  const joinUser = (room) => {
+  useEffect(() => {
+    loadRooms();
+  }, [loadRooms]);
+
+  const selectRoom = (room) => {
     setGameRoom(room);
     setShowModal(true);
   };
 
-  const createGameRoom = () => {
+  const openCreateRoomPopup = () => {
     setShowCreateRoomPopup(true);
   };
 
   // Append a freshly created room without mutating the previous array.
-  const addGameRoom = (room) => {
+  const appendRoom = (room) => {
     setGameRooms((prev) => [...prev, room]);
   };
 
@@ -46,9 +48,9 @@ export function useGameRoom(game) {
     setShowCreateRoomPopup,
     showApologizeModal,
     setShowApologizeModal,
-    joinUser,
-    createGameRoom,
-    addGameRoom,
+    selectRoom,
+    openCreateRoomPopup,
+    appendRoom,
   };
 }
 

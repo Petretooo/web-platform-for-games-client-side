@@ -5,9 +5,9 @@ import HangmanMultiplayerGamePage from "./HangmanMultiplayerGamePage";
 
 const mockSend = vi.fn();
 const mockGetRoomGame = vi.fn();
-const mockGetCurrentGameAlphabet = vi.fn();
+const mockGetAlphabet = vi.fn();
 const mockGetUsedLetters = vi.fn();
-const mockUpdateGame = vi.fn();
+const mockSubmitMove = vi.fn();
 
 let capturedOnConnected;
 let subscribeHandler;
@@ -18,10 +18,10 @@ vi.mock("react-router-dom", () => ({
 
 vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
 vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
-vi.mock("../../components/popup/hangman/ChatPopup", () => ({ default: function MockChatPopup() { return null; } }));
+vi.mock("../../components/popup/ChatPopup", () => ({ default: function MockChatPopup() { return null; } }));
 vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
-  default: { getGameStatsId: () => Promise.resolve({ gameResult: "ONGOING" }) },
+  default: { getGameStats: () => Promise.resolve({ gameResult: "ONGOING" }) },
 }));
 vi.mock("../../services/AuthenticationService", () => ({
   __esModule: true,
@@ -47,9 +47,9 @@ vi.mock("../../config/games", () => ({
       homeRoute: "/hangman",
       roomService: {
         getRoomGame: (...args) => mockGetRoomGame(...args),
-        getCurrentGameAlphabet: (...args) => mockGetCurrentGameAlphabet(...args),
+        getAlphabet: (...args) => mockGetAlphabet(...args),
         getUsedLetters: (...args) => mockGetUsedLetters(...args),
-        updateGame: (...args) => mockUpdateGame(...args),
+        submitMove: (...args) => mockSubmitMove(...args),
       },
     },
   },
@@ -73,9 +73,9 @@ beforeEach(() => {
   capturedOnConnected = undefined;
   subscribeHandler = undefined;
   mockGetRoomGame.mockResolvedValue(game(5));
-  mockGetCurrentGameAlphabet.mockResolvedValue(["A", "B", "C"]);
+  mockGetAlphabet.mockResolvedValue(["A", "B", "C"]);
   mockGetUsedLetters.mockResolvedValue([]);
-  mockUpdateGame.mockResolvedValue({});
+  mockSubmitMove.mockResolvedValue({});
 });
 
 test("FE-06: a guess applies via REST first, then sends the WS outcome check", async () => {
@@ -86,7 +86,7 @@ test("FE-06: a guess applies via REST first, then sends the WS outcome check", a
   fireEvent.click(screen.getByRole("button", { name: "A" }));
 
   await waitFor(() => expect(mockSend).toHaveBeenCalled());
-  expect(mockUpdateGame).toHaveBeenCalledWith("room-1", "alice", "A");
+  expect(mockSubmitMove).toHaveBeenCalledWith("room-1", "alice", "A");
   expect(mockSend).toHaveBeenCalledWith("/app/message/hangman/room-1", {
     userId: "me",
     senderName: "alice",
@@ -97,7 +97,7 @@ test("FE-06: a guess applies via REST first, then sends the WS outcome check", a
 
 test("FE-06: a double-click while a guess is in flight sends only one guess", async () => {
   let resolveUpdate;
-  mockUpdateGame.mockImplementation(() => new Promise((resolve) => {
+  mockSubmitMove.mockImplementation(() => new Promise((resolve) => {
     resolveUpdate = resolve;
   }));
   render(<HangmanMultiplayerGamePage />);
@@ -108,7 +108,7 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
   fireEvent.click(buttonA);
   fireEvent.click(buttonA);
 
-  expect(mockUpdateGame).toHaveBeenCalledTimes(1);
+  expect(mockSubmitMove).toHaveBeenCalledTimes(1);
   // Only the JOIN from onConnected so far — no MESSAGE for the pending guess.
   expect(mockSend).not.toHaveBeenCalledWith(
     expect.anything(),

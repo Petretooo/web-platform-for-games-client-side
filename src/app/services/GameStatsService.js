@@ -2,8 +2,8 @@ import apiClient from "./apiClient";
 import { gamesApi } from "../constants/api";
 
 class GameStatsService {
-  async getGameStatsId(gameId) {
-    return await apiClient.get(`${gamesApi("hangman")}/${gameId}/stats`).then((res) => res.data);
+  getGameStats(gameId) {
+    return apiClient.get(`${gamesApi("hangman")}/${gameId}/stats`).then(({ data }) => data);
   }
 }
 
