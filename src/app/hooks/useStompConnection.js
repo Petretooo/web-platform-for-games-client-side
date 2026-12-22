@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { over } from "stompjs";
+import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import getWsUrl from "../services/WebSocketUrl";
 
@@ -31,30 +31,34 @@ export function useStompConnection(wsPath, { onConnected, onError } = {}) {
     if (!wsPath) {
       return undefined;
     }
-    const client = over(new SockJS(getWsUrl(wsPath)));
-    clientRef.current = client;
-    client.connect(
-      {},
-      () => {
+    const client = new Client({
+      webSocketFactory: () => new SockJS(getWsUrl(wsPath)),
+      reconnectDelay: 0,
+      onConnect: () => {
         setConnected(true);
         if (onConnectedRef.current) {
           onConnectedRef.current();
         }
       },
-      (err) => {
+      onStompError: (frame) => {
         if (onErrorRef.current) {
-          onErrorRef.current(err);
+          onErrorRef.current(frame);
         } else {
-          console.error("STOMP connection error:", err);
+          console.error("STOMP connection error:", frame);
         }
-      }
-    );
+      },
+      onWebSocketError: (event) => {
+        if (onErrorRef.current) {
+          onErrorRef.current(event);
+        } else {
+          console.error("STOMP connection error:", event);
+        }
+      },
+    });
+    clientRef.current = client;
+    client.activate();
     return () => {
-      try {
-        client.disconnect();
-      } catch (e) {
-        // Socket already closed; nothing to clean up.
-      }
+      client.deactivate();
       if (clientRef.current === client) {
         clientRef.current = null;
       }
@@ -63,13 +67,13 @@ export function useStompConnection(wsPath, { onConnected, onError } = {}) {
   }, [wsPath]);
 
   const send = useCallback((destination, body) => {
-    if (clientRef.current) {
-      clientRef.current.send(destination, {}, JSON.stringify(body));
+    if (clientRef.current?.connected) {
+      clientRef.current.publish({ destination, body: JSON.stringify(body) });
     }
   }, []);
 
   const subscribe = useCallback((destination, handler) => {
-    if (clientRef.current) {
+    if (clientRef.current?.connected) {
       clientRef.current.subscribe(destination, handler);
     }
   }, []);

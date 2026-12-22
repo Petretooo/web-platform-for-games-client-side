@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Modal } from "react-bootstrap";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import "../../css/components/popup.css";
 import { lobbyMessageDestination, lobbyTopicDestination } from "../../constants/websocket";
@@ -10,8 +10,8 @@ import { multiplayerRoomRoute } from "../../constants/routes";
 // One lobby popup for every game, driven by the per-game config entry
 // (see config/games.js): the room service, WebSocket destinations and the
 // room route all derive from `game`.
-const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, setShowModal }) => {
-  const history = useHistory();
+const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowLobby, setShowModal }) => {
+  const navigate = useNavigate();
   const startedRef = useRef(false);
   const joinedRoomIdRef = useRef(null);
 
@@ -87,7 +87,7 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, se
       setSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          history.push(multiplayerRoomRoute(game.key, room.gameRoomId));
+          navigate(multiplayerRoomRoute(game.key, room.gameRoomId));
           return 0;
         }
         return prev - 1;
@@ -113,7 +113,6 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby, setShowLobby, se
           {user.username}
           <button
             className="pop-up-buttons lobby"
-            variant="secondary"
             onClick={handleReady}
             disabled={disabledButton}
           >
@@ -144,10 +143,6 @@ GameLobbyPopup.propTypes = {
   showLobby: PropTypes.bool,
   setShowLobby: PropTypes.func,
   setShowModal: PropTypes.func,
-};
-
-GameLobbyPopup.defaultProps = {
-  showLobby: false,
 };
 
 export default GameLobbyPopup;

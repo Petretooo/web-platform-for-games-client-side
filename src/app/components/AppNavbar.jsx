@@ -1,16 +1,13 @@
 import React, { useEffect, useState } from "react";
 import {
-  Collapse,
   Nav,
   Navbar,
   NavbarBrand,
   NavbarToggler,
   NavbarText,
-  NavItem,
   NavLink,
 } from "reactstrap";
-import { Link } from "react-router-dom";
-import { withRouter, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
 import { ROUTES, gameHomeRoute } from "../constants/routes";
 import "../css/components/appNavbar.css";
@@ -21,7 +18,7 @@ const AppNavbar = () => {
   const [showAdmin, setShowAdmin] = useState(false);
   const [username, setUsername] = useState(undefined);
   const [login, setLogin] = useState(false);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const user = AuthenticationService.getCurrentUser();
@@ -41,8 +38,8 @@ const AppNavbar = () => {
 
   const signOut = () => {
     AuthenticationService.signOut();
-    history.push(ROUTES.HOME);
-    history.go(0);
+    navigate(ROUTES.HOME);
+    navigate(0);
   };
 
   const toggle = () => {
@@ -107,4 +104,4 @@ const AppNavbar = () => {
   );
 };
 
-export default withRouter(AppNavbar);
+export default AppNavbar;

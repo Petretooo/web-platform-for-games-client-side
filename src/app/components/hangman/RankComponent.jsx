@@ -1,7 +1,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 
-const RankComponent = ({ rankList }) => {
+const RankComponent = ({ rankList = null }) => {
   return (
     <div className="row justify-content-center">
       <div className="col-auto ">
@@ -41,10 +41,6 @@ RankComponent.propTypes = {
       date: PropTypes.string,
     }),
   ),
-};
-
-RankComponent.defaultProps = {
-  rankList: null,
 };
 
 export default RankComponent;

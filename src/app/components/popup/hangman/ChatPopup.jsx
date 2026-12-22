@@ -5,7 +5,7 @@ import ChatRoom from "../../ChatRoom";
 
 import "../../../css/components/chatPopup.css";
 
-const ChatPopup = ({ showChatPopup, setShowChatPopup, username, roomId }) => {
+const ChatPopup = ({ showChatPopup = false, setShowChatPopup, username, roomId }) => {
   const handleClose = () => setShowChatPopup(false);
 
   return (
@@ -33,10 +33,6 @@ ChatPopup.propTypes = {
   setShowChatPopup: PropTypes.bool,
   username: PropTypes.string,
   roomId: PropTypes.string,
-};
-
-ChatPopup.defaultProps = {
-  showChatPopup: false,
 };
 
 export default ChatPopup;

@@ -14,28 +14,16 @@ import "../../css/games/dotsandboxes/dotsAndBoxesGame.css";
 const game = GAMES.dotsandboxes;
 
 const DotsAndBoxesMultiplayerGamePage = () => {
-  const [renderHistory, setRenderHistyory] = useState([Array(9).fill(null)][0]);
-
   const [disableBoard, setDisableBoard] = useState(false);
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPop] = useState(false);
 
   const [grid, setGrid] = useState([]);
-  const [gameState, setGameState] = useState({});
   const [user, setUser] = useState({});
   const params = useParams();
-  const [userData, setUserData] = useState({
-    userId: "",
-    username: "",
-    receivername: "",
-    connected: false,
-    message: "",
-  });
-
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      setUserData((prev) => ({ ...prev, connected: true }));
       subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
       userJoin();
     },
@@ -49,7 +37,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const fetchData = useCallback(() => {
     game.roomService.getRoomGame(params.roomId).then((gameDetailsDto) => {
       setGrid([]);
-      setGameState(gameDetailsDto);
       drawGrid(gameDetailsDto);
     });
   }, [params.roomId, drawGrid]);
@@ -161,7 +148,6 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         message: position,
         status: "MESSAGE",
       });
-      setUserData((prev) => ({ ...prev, message: "" }));
     },
     [params.roomId, send],
   );

@@ -6,13 +6,11 @@ import { ROUTES } from "../../constants/routes";
 import {
   BarChart,
   Bar,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
 } from "recharts";
 
 import "../../css/games/hangman/wrapperHangman.css";
@@ -24,9 +22,7 @@ const StatsPage = () => {
   const [hangmanMultiplayer, setHangmanMultiplayer] = useState({});
   const [hangmanSingleplayer, setHangmanSingleplayer] = useState({});
   const [tictactoeMultiplayer, setTictactoeMultiplayer] = useState({});
-  const [tictactoeSingleplayer, setTictactoeSingleplayer] = useState({});
   const [dotsAndBoxesMultiplayer, setDotsAndBoxesMultiplayer] = useState({});
-  const [dotsAndBoxesSingleplayer, setDotsAndBoxesSingleplayer] = useState({});
 
   useEffect(() => {
     StatsService.getAllStats().then((res) => {

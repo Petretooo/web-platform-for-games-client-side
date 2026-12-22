@@ -1,32 +1,33 @@
+import { vi } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import HangmanMultiplayerGamePage from "./HangmanMultiplayerGamePage";
 
-const mockSend = jest.fn();
-const mockGetRoomGame = jest.fn();
-const mockGetCurrentGameAlphabet = jest.fn();
-const mockGetUsedLetters = jest.fn();
-const mockUpdateGame = jest.fn();
+const mockSend = vi.fn();
+const mockGetRoomGame = vi.fn();
+const mockGetCurrentGameAlphabet = vi.fn();
+const mockGetUsedLetters = vi.fn();
+const mockUpdateGame = vi.fn();
 
 let capturedOnConnected;
 let subscribeHandler;
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   useParams: () => ({ roomId: "room-1" }),
 }));
 
-jest.mock("../../components/AppNavbar", () => () => <div data-testid="navbar" />);
-jest.mock("../../components/popup/ResultPopup", () => () => null);
-jest.mock("../../components/popup/hangman/ChatPopup", () => () => null);
-jest.mock("../../services/GameStatsService", () => ({
+vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
+vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
+vi.mock("../../components/popup/hangman/ChatPopup", () => ({ default: function MockChatPopup() { return null; } }));
+vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
   default: { getGameStatsId: () => Promise.resolve({ gameResult: "ONGOING" }) },
 }));
-jest.mock("../../services/AuthenticationService", () => ({
+vi.mock("../../services/AuthenticationService", () => ({
   __esModule: true,
   default: { getCurrentUser: () => ({ userId: "me", username: "alice" }) },
 }));
-jest.mock("../../hooks/useStompConnection", () => ({
+vi.mock("../../hooks/useStompConnection", () => ({
   useStompConnection: (wsPath, options) => {
     capturedOnConnected = options.onConnected;
     return {
@@ -38,7 +39,7 @@ jest.mock("../../hooks/useStompConnection", () => ({
     };
   },
 }));
-jest.mock("../../config/games", () => ({
+vi.mock("../../config/games", () => ({
   GAMES: {
     hangman: {
       key: "hangman",
@@ -68,7 +69,7 @@ const receive = (payload) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   capturedOnConnected = undefined;
   subscribeHandler = undefined;
   mockGetRoomGame.mockResolvedValue(game(5));

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { Container } from "reactstrap";
-import { Button, Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
+import { Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
 import Authentication from "../../services/AuthenticationService";
@@ -34,24 +34,25 @@ const SignUp = () => {
   const changeHandler = (event) => {
     const { name, value } = event.target;
 
+    const nextErrors = { ...errors };
     switch (name) {
       case "username":
-        errors.username = value.length < 5 ? "Username must be 5 characters long!" : "";
+        nextErrors.username = value.length < 5 ? "Username must be 5 characters long!" : "";
         setUsername(value);
         break;
       case "email":
-        errors.email = validEmailRegex.test(value) ? "" : "Email is not valid!";
+        nextErrors.email = validEmailRegex.test(value) ? "" : "Email is not valid!";
         setEmail(value);
         break;
       case "password":
-        errors.password = value.length < 8 ? "Password must be 8 characters long!" : "";
+        nextErrors.password = value.length < 8 ? "Password must be 8 characters long!" : "";
         setPassword(value);
         break;
       default:
         break;
     }
 
-    setErrors(errors);
+    setErrors(nextErrors);
   };
 
   const signUp = (e) => {
@@ -60,7 +61,7 @@ const SignUp = () => {
     setValidForm(valid);
     if (valid) {
       Authentication.register(username, email, password).then(
-        (response) => {
+        () => {
           setMessage("Successful created account!");
           setSuccessful(true);
         },

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Container } from "reactstrap";
 import { Form, Alert, FormGroup, Label, Row, Col } from "reactstrap";
 import AuthenticationService from "../../services/AuthenticationService";
@@ -11,7 +11,7 @@ const SignIn = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const changeHandler = (event) => {
     const { name, value } = event.target;
@@ -34,9 +34,9 @@ const SignIn = () => {
 
     AuthenticationService.signin(username, password).then(
       () => {
-        history.push(ROUTES.ROOT);
+        navigate(ROUTES.ROOT);
       },
-      (error) => {
+      () => {
         setError("Can not signin successfully ! Please check username/password again");
       },
     );

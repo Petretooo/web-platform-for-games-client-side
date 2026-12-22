@@ -7,7 +7,7 @@ import "../../css/components/popup.css";
 // One create-room popup for every game, driven by the per-game config
 // entry (see config/games.js). The created room is reported through
 // onRoomCreated so the caller can append it to its room list.
-const CreateRoomPopup = ({ game, showCreateRoomPopup, setShowCreateRoomPopup, onRoomCreated }) => {
+const CreateRoomPopup = ({ game, showCreateRoomPopup = false, setShowCreateRoomPopup, onRoomCreated }) => {
   const [gameRoomName, setGameRoomName] = useState("");
   const handleClose = () => setShowCreateRoomPopup(false);
 
@@ -59,10 +59,6 @@ CreateRoomPopup.propTypes = {
   showCreateRoomPopup: PropTypes.bool,
   setShowCreateRoomPopup: PropTypes.func,
   onRoomCreated: PropTypes.func,
-};
-
-CreateRoomPopup.defaultProps = {
-  showCreateRoomPopup: false,
 };
 
 export default CreateRoomPopup;

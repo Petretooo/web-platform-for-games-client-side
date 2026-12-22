@@ -1,12 +1,13 @@
+import { vi } from "vitest";
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
 import ChatRoom from "./ChatRoom";
 
 let capturedOnConnected;
 let subscribeHandler;
-const mockSend = jest.fn();
+const mockSend = vi.fn();
 
-jest.mock("../hooks/useStompConnection", () => ({
+vi.mock("../hooks/useStompConnection", () => ({
   useStompConnection: (wsPath, options) => {
     capturedOnConnected = options.onConnected;
     return {
@@ -28,7 +29,7 @@ const broadcast = (discussion) => {
 const msg = (senderName, message) => ({ senderName, message, date: "2026-12-21T10:00:00Z" });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   capturedOnConnected = undefined;
   subscribeHandler = undefined;
 });

@@ -84,17 +84,17 @@ li {
 } */
 
 .boxSideStyle {
-  background-color: 'black';
-  display: 'flex';
-  justify-content: 'space-between';
-};
+  background-color: black;
+  display: flex;
+  justify-content: space-between;
+}
 
 .dotStyle {
-  width: '10px';
-  height: '10px';
-  border-radius: '50%';
-  background-color: 'black';
-};
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: black;
+}
 
 
 

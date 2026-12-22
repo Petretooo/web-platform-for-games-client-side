@@ -22,29 +22,17 @@ const TicTacToeMultiplayerGamePage = () => {
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPop] = useState(false);
 
-  const [gameState, setGameState] = useState({});
   const [user, setUser] = useState({});
   const params = useParams();
-  const [userData, setUserData] = useState({
-    userId: "",
-    username: "",
-    receivername: "",
-    connected: false,
-    message: "",
-  });
-
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      setUserData((prev) => ({ ...prev, connected: true }));
       subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
       userJoin();
     },
   });
 
   const fetchData = useCallback(() => {
-    game.roomService.getRoomGame(params.roomId).then((fetchedGame) => {
-      setGameState(fetchedGame);
-    });
+    game.roomService.getRoomGame(params.roomId).then(() => {});
   }, [params.roomId]);
 
   useEffect(() => {
@@ -120,7 +108,6 @@ const TicTacToeMultiplayerGamePage = () => {
       squares: renderHistory,
       status: "MESSAGE",
     });
-    setUserData((prev) => ({ ...prev, message: "" }));
   };
 
   return (

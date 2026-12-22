@@ -8,16 +8,16 @@ import { normalizeApiError } from "./apiError";
 // normalization live in exactly one place (previously BackendService
 // mutated the global axios instance as an import side effect).
 //
-// baseURL defaults to "" (relative URLs): the CRA dev proxy forwards
+// baseURL defaults to "" (relative URLs): the Vite dev proxy forwards
 // /api/* to the gateway, and the production deployment serves the app
 // and API from the same origin. Set REACT_APP_API_BASE_URL to point at
-// a different API origin.
+// a different API origin (VITE_API_BASE_URL).
 //
 // Request interceptor: attach the stored user's Bearer token, if any.
 // Response interceptor: every failure rejects with the normalized Error
 // from apiError, so services no longer need per-call .catch handlers.
 const apiClient = axios.create({
-  baseURL: process.env.REACT_APP_API_BASE_URL || "",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "",
 });
 
 apiClient.interceptors.request.use((config) => {

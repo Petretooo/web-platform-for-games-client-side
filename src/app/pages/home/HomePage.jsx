@@ -1,6 +1,6 @@
 import React from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import "../../css/pages/slider.css";
 import { gameHomeRoute } from "../../constants/routes";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
@@ -20,7 +20,7 @@ const Home = () => {
       return 0;
     }
   });
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const routes = [
     gameHomeRoute("hangman"),
@@ -32,7 +32,7 @@ const Home = () => {
   // card again navigates to its game page.
   const handleCardClick = (index) => {
     if (selectedIndex === index) {
-      history.push(routes[index]);
+      navigate(routes[index]);
     } else {
       check(index);
     }

@@ -4,7 +4,7 @@ import { Button, Modal } from "react-bootstrap";
 
 import "../../css/components/popup.css";
 
-const GameApologizePopup = ({ setShowModal, showApologizeModal, setShowApologizeModal }) => {
+const GameApologizePopup = ({ setShowModal, showApologizeModal = false, setShowApologizeModal }) => {
   useEffect(() => {
     setShowModal(false);
   }, []);
@@ -17,7 +17,7 @@ const GameApologizePopup = ({ setShowModal, showApologizeModal, setShowApologize
     <>
       <Modal show={showApologizeModal} backdrop="static" keyboard={false}>
         <Modal.Body>
-          <h6>Sorry, you can't join this room, it's full!</h6>
+          <h6>Sorry, you can&apos;t join this room, it&apos;s full!</h6>
         </Modal.Body>
         <Button className="pop-up-buttons" onClick={handleCloseApologizeModal}>
           Leave
@@ -31,10 +31,6 @@ GameApologizePopup.propTypes = {
   setShowModal: PropTypes.func,
   showApologizeModal: PropTypes.bool,
   setShowApologizeModal: PropTypes.func,
-};
-
-GameApologizePopup.defaultProps = {
-  showApologizeModal: false,
 };
 
 export default GameApologizePopup;

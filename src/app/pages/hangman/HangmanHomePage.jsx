@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { Link, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GAMES } from "../../config/games";
 import AuthenticationService from "../../services/AuthenticationService";
 import { ROUTES, gameRoute, multiplayerRoute, wordsPageRoute } from "../../constants/routes";
@@ -9,7 +9,7 @@ import "../../css/games/hangman/hangmanHomePage.css";
 
 const HomeComponent = () => {
   const [user, setUser] = useState({});
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const user = AuthenticationService.getCurrentUser();
@@ -20,7 +20,7 @@ const HomeComponent = () => {
     GAMES.hangman.gameService
       .postGame(user.username)
       .then((rest) => rest.data)
-      .then((rest) => history.push(gameRoute(rest)));
+      .then((rest) => navigate(gameRoute(rest)));
   };
 
   return (

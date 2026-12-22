@@ -12,7 +12,7 @@ const TITLES = {
   draw: "The game is draw!",
 };
 
-const ResultPopup = ({ result, show, homePath, word }) => {
+const ResultPopup = ({ result, show = false, homePath, word }) => {
   return (
     <>
       <Modal show={show} backdrop="static" keyboard={false}>
@@ -37,10 +37,6 @@ ResultPopup.propTypes = {
   show: PropTypes.bool,
   homePath: PropTypes.string.isRequired,
   word: PropTypes.string,
-};
-
-ResultPopup.defaultProps = {
-  show: false,
 };
 
 export default ResultPopup;

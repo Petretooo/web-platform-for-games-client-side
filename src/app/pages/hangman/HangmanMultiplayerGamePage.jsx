@@ -2,7 +2,6 @@ import React, { useCallback, useRef, useState, useEffect } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
-import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
@@ -40,17 +39,8 @@ const HangmanMultiplayerGamePage = () => {
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
   const params = useParams();
-  const [userData, setUserData] = useState({
-    userId: "",
-    username: "",
-    receivername: "",
-    connected: false,
-    message: "",
-  });
-
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
-      setUserData((prev) => ({ ...prev, connected: true }));
       subscribe(gameTopicDestination(game.key, params.roomId), onMessageReceived);
       userJoin();
     },
@@ -192,7 +182,6 @@ const HangmanMultiplayerGamePage = () => {
       message: letter,
       status: "MESSAGE",
     });
-    setUserData((prev) => ({ ...prev, message: "" }));
   };
 
   const openChatPopup = () => {
@@ -230,10 +219,10 @@ const HangmanMultiplayerGamePage = () => {
               {gameState.hiddenWord && (
                 <Col>
                   <Row className="rowWord">
-                    <h2 id="titleId" align="center">
+                    <h2 id="titleId" style={{ textAlign: "center" }}>
                       Hangman Game
                     </h2>
-                    <h3 className="hiddenWord" align="center">
+                    <h3 className="hiddenWord" style={{ textAlign: "center" }}>
                       {gameState.hiddenWord.split("").join(" ")}
                     </h3>
                   </Row>

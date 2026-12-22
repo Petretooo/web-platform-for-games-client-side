@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
 import TicTacToeMultiplayerGamePage from "./TicTacToeMultiplayerGamePage";
@@ -5,22 +6,20 @@ import TicTacToeMultiplayerGamePage from "./TicTacToeMultiplayerGamePage";
 let capturedOnConnected;
 let subscribeHandler;
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   useParams: () => ({ roomId: "room-1" }),
   Link: ({ to, children }) => <a href={to}>{children}</a>,
 }));
 
-jest.mock("../../components/AppNavbar", () => () => <div data-testid="navbar" />);
-jest.mock("../../components/ChatRoom", () => () => <div data-testid="chat" />);
-jest.mock("./Board", () => ({ squares }) => (
-  <div data-testid="board">{JSON.stringify(squares)}</div>
-));
+vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
+vi.mock("../../components/ChatRoom", () => ({ default: function MockChatRoom() { return <div data-testid="chat" />; } }));
+vi.mock("./Board", () => ({ default: function MockBoard({ squares }) { return <div data-testid="board">{JSON.stringify(squares)}</div>; } }));
 
-jest.mock("../../hooks/useStompConnection", () => ({
+vi.mock("../../hooks/useStompConnection", () => ({
   useStompConnection: (wsPath, options) => {
     capturedOnConnected = options.onConnected;
     return {
-      send: jest.fn(),
+      send: vi.fn(),
       subscribe: (destination, handler) => {
         subscribeHandler = handler;
       },
@@ -29,14 +28,14 @@ jest.mock("../../hooks/useStompConnection", () => ({
   },
 }));
 
-jest.mock("../../services/AuthenticationService", () => ({
+vi.mock("../../services/AuthenticationService", () => ({
   __esModule: true,
   default: {
     getCurrentUser: () => ({ userId: "me", username: "alice" }),
   },
 }));
 
-jest.mock("../../config/games", () => ({
+vi.mock("../../config/games", () => ({
   GAMES: {
     tictactoe: {
       key: "tictactoe",

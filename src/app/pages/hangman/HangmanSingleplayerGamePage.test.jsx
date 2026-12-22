@@ -1,23 +1,24 @@
+import { vi } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import HangmanSingleplayerGamePage from "./HangmanSingleplayerGamePage";
 
-const mockGetGameById = jest.fn();
-const mockGetCurrentGameAlphabet = jest.fn();
-const mockGetUsedLetters = jest.fn();
-const mockUpdateGame = jest.fn();
+const mockGetGameById = vi.fn();
+const mockGetCurrentGameAlphabet = vi.fn();
+const mockGetUsedLetters = vi.fn();
+const mockUpdateGame = vi.fn();
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   useParams: () => ({ gameId: "42" }),
 }));
 
-jest.mock("../../components/AppNavbar", () => () => <div data-testid="navbar" />);
-jest.mock("../../components/popup/ResultPopup", () => () => null);
-jest.mock("../../services/GameStatsService", () => ({
+vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
+vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
+vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
   default: { getGameStatsId: () => Promise.resolve({ gameResult: "ONGOING" }) },
 }));
-jest.mock("../../config/games", () => ({
+vi.mock("../../config/games", () => ({
   GAMES: {
     hangman: {
       homeRoute: "/hangman",
@@ -39,7 +40,7 @@ const game = (numberTries) => ({
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockGetGameById.mockResolvedValue(game(5));
   mockGetCurrentGameAlphabet.mockResolvedValue(["A", "B", "C"]);
   mockGetUsedLetters.mockResolvedValue([]);

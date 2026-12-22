@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import WordService from "../../services/WordService";
 import { ROUTES } from "../../constants/routes";
 
@@ -12,7 +12,7 @@ const WordComponent = () => {
   const [level, setLevel] = useState("");
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     WordService.getWordsByPage(page).then(({ words, pageCount }) => {
@@ -48,7 +48,7 @@ const WordComponent = () => {
 
     renderPages();
     setPage(e.target.value);
-    history.push({
+    navigate({
       pathname: ROUTES.WORDS,
       search: "?page=" + e.target.value,
     });
@@ -74,7 +74,7 @@ const WordComponent = () => {
       <AppNavbar />
       <form method="get" onSubmit={() => createWord()}>
         <input value={page} type="hidden" id="pageInput" name="page" />
-        <label for="wordnameImput">
+        <label htmlFor="wordnameImput">
           Enter word:
           <input
             value={wordName}
@@ -85,7 +85,7 @@ const WordComponent = () => {
             name="wordName"
           />
         </label>
-        <label for="levelImput">
+        <label htmlFor="levelImput">
           Level of Difficulty:
           <input
             value={level}

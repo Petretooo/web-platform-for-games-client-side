@@ -1,0 +1,27 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// Dev server on :3000 (the port the handbook and the backend's CORS setup
+// expect). The proxy forwards /api/* and the four SockJS/STOMP endpoints to
+// the gateway on :8080; `ws: true` enables WebSocket upgrades, which the
+// generic proxy string in the old CRA setup could not do.
+const GATEWAY_TARGET = "http://localhost:8080";
+const WEBSOCKET_PATHS = ["/dotsandboxes-ws", "/hangman-ws", "/tictactoe-ws", "/chat-ws"];
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 3000,
+    proxy: {
+      "/api": { target: GATEWAY_TARGET, changeOrigin: true },
+      ...Object.fromEntries(
+        WEBSOCKET_PATHS.map((path) => [path, { target: GATEWAY_TARGET, changeOrigin: true, ws: true }]),
+      ),
+    },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/setupTests.js"],
+    globals: true,
+  },
+});

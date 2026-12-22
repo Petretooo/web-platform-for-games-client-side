@@ -1,14 +1,13 @@
-import React, { useState } from "react";
+import React from "react";
 import PropTypes from "prop-types";
-import { Button, Modal } from "react-bootstrap";
+import { Modal } from "react-bootstrap";
 
 import "../../css/components/popup.css";
 
 const GameRoomJoinPopup = ({
   room,
-  setRoom,
   user,
-  showModal,
+  showModal = false,
   setShowModal,
   setShowLobbyPopup,
   setShowApoligizeModel,
@@ -49,7 +48,7 @@ const GameRoomJoinPopup = ({
         keyboard={false}
       >
         <Modal.Header className="modal-popup" closeButton>
-          <Modal.Title>Room's name: {room.gameRoomName}</Modal.Title>
+          <Modal.Title>Room&apos;s name: {room.gameRoomName}</Modal.Title>
         </Modal.Header>
         <Modal.Body className="modal-popup">Do you want to join this room?</Modal.Body>
         <Modal.Footer>
@@ -73,10 +72,6 @@ GameRoomJoinPopup.propTypes = {
   setShowModal: PropTypes.func,
   setShowWaitingModal: PropTypes.func,
   setShowApoligizeModel: PropTypes.func,
-};
-
-GameRoomJoinPopup.defaultProps = {
-  showModal: false,
 };
 
 export default GameRoomJoinPopup;

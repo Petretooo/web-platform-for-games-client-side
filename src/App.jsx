@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
+import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import AuthRoute from "./app/components/AuthRoute";
 import "./App.css";
 import { GAMES } from "./app/config/games";
@@ -12,8 +12,8 @@ import {
 
 // Pages are code-split with React.lazy; only the shell (this file and
 // AuthRoute) loads up front. Each entry is a route-table row:
-//   { path, auth, component } renders the component, or
-//   { path, auth, render }    calls render(routeProps) for extra props
+//   { path, auth, element } renders the element, or
+//   { path, auth, render }  calls render() for extra props
 //                             (the per-game room page).
 const Home = lazy(() => import("./app/pages/home/HomePage"));
 const StatsPage = lazy(() => import("./app/pages/stats/StatsPage"));
@@ -41,23 +41,27 @@ const DotsAndBoxesMultiplayerGamePage = lazy(() =>
 );
 const MultiplayerRoomPage = lazy(() => import("./app/pages/MultiplayerRoomPage"));
 
-const roomPage = (game) => (props) => <MultiplayerRoomPage {...props} game={game} />;
+const roomPage = (game) => {
+  const RoomPage = () => <MultiplayerRoomPage game={game} />;
+  RoomPage.displayName = `RoomPage(${game.key})`;
+  return RoomPage;
+};
 
 const ROUTES_TABLE = [
-  { path: ROUTES.ROOT, component: Home },
-  { path: ROUTES.HOME, component: Home },
-  { path: ROUTES.STATS, component: StatsPage },
-  { path: ROUTES.PROFILE, auth: true, component: Profile },
-  { path: ROUTES.ADMIN, auth: true, component: AdminPage },
-  { path: ROUTES.SIGNIN, component: SignInPage },
-  { path: ROUTES.SIGNUP, component: SignUpPage },
-  { path: gameHomeRoute("hangman"), auth: true, component: HangmanHomePage },
-  { path: ROUTES.WORDS, auth: true, component: WordPage },
+  { path: ROUTES.ROOT, element: <Home /> },
+  { path: ROUTES.HOME, element: <Home /> },
+  { path: ROUTES.STATS, element: <StatsPage /> },
+  { path: ROUTES.PROFILE, auth: true, element: <Profile /> },
+  { path: ROUTES.ADMIN, auth: true, element: <AdminPage /> },
+  { path: ROUTES.SIGNIN, element: <SignInPage /> },
+  { path: ROUTES.SIGNUP, element: <SignUpPage /> },
+  { path: gameHomeRoute("hangman"), auth: true, element: <HangmanHomePage /> },
+  { path: ROUTES.WORDS, auth: true, element: <WordPage /> },
   // Legacy paged-words URL form, kept for existing links.
-  { path: `${ROUTES.WORDS}(/:page)`, auth: true, component: WordPage },
-  { path: "/games/:gameId", auth: true, component: HangmanSingleplayerGamePage },
-  { path: ROUTES.RANK, auth: true, component: RankPage },
-  { path: ROUTES.CHATROOM, auth: true, component: ChatRoom },
+  { path: `${ROUTES.WORDS}/:page?`, auth: true, element: <WordPage /> },
+  { path: "/games/:gameId", auth: true, element: <HangmanSingleplayerGamePage /> },
+  { path: ROUTES.RANK, auth: true, element: <RankPage /> },
+  { path: ROUTES.CHATROOM, auth: true, element: <ChatRoom /> },
   {
     path: multiplayerRoute("hangman"),
     auth: true,
@@ -66,12 +70,12 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoomRoute("hangman", ":roomId"),
     auth: true,
-    component: HangmanMultiplayerGamePage,
+    element: <HangmanMultiplayerGamePage />,
   },
   {
     path: gameHomeRoute("tictactoe"),
     auth: true,
-    component: TicTacToeHomePage,
+    element: <TicTacToeHomePage />,
   },
   {
     path: multiplayerRoute("tictactoe"),
@@ -81,12 +85,12 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoomRoute("tictactoe", ":roomId"),
     auth: true,
-    component: TicTacToeMultiplayerGamePage,
+    element: <TicTacToeMultiplayerGamePage />,
   },
   {
     path: gameHomeRoute("dotsandboxes"),
     auth: true,
-    component: DotsAndBoxesHomePage,
+    element: <DotsAndBoxesHomePage />,
   },
   {
     path: multiplayerRoute("dotsandboxes"),
@@ -96,23 +100,22 @@ const ROUTES_TABLE = [
   {
     path: multiplayerRoomRoute("dotsandboxes", ":roomId"),
     auth: true,
-    component: DotsAndBoxesMultiplayerGamePage,
+    element: <DotsAndBoxesMultiplayerGamePage />,
   },
 ];
 
 const App = () => (
   <Router>
     <Suspense fallback={null}>
-      <Switch>
-        {ROUTES_TABLE.map(({ path, auth, component, render }) => {
-          const props = { key: path, path, exact: true };
-          return auth ? (
-            <AuthRoute {...props} component={component} render={render} />
-          ) : (
-            <Route {...props} component={component} render={render} />
-          );
-        })}
-      </Switch>
+      <Routes>
+        {ROUTES_TABLE.map(({ path, auth, element, render }) => (
+          <Route
+            key={path}
+            path={path}
+            element={auth ? <AuthRoute element={element} render={render} /> : element}
+          />
+        ))}
+      </Routes>
     </Suspense>
   </Router>
 );

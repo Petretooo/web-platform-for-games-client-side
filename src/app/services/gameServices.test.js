@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import apiClient from "./apiClient";
 import { createGameRoomService } from "./gameRoomServiceFactory";
 import { createGameService } from "./gameServiceFactory";
@@ -5,20 +6,20 @@ import { GAMES } from "../config/games";
 
 // Services go through apiClient (the single axios instance), so mock that
 // module rather than the global axios package.
-jest.mock("./apiClient", () => ({
+vi.mock("./apiClient", () => ({
   __esModule: true,
   default: {
-    get: jest.fn(),
-    post: jest.fn(),
-    put: jest.fn(),
-    delete: jest.fn(),
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
 const ok = (data) => Promise.resolve({ data });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("createGameRoomService", () => {

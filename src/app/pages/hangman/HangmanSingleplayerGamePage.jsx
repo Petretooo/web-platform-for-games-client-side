@@ -148,10 +148,10 @@ const HangmanSingleplayerGamePage = () => {
             {game.hiddenWord && (
               <Col>
                 <Row className="rowWord">
-                  <h2 id="titleId" align="center">
+                  <h2 id="titleId" style={{ textAlign: "center" }}>
                     Hangman Game
                   </h2>
-                  <h3 className="hiddenWord" align="center">
+                  <h3 className="hiddenWord" style={{ textAlign: "center" }}>
                     {game.hiddenWord.split("").join(" ")}
                   </h3>
                 </Row>
