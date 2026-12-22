@@ -14,8 +14,12 @@ export function normalizeApiError(error) {
     return error;
   }
   const response = error && error.response;
+  // API-02: error bodies are RFC 7807 ProblemDetails, whose human-readable
+  // text lives in `detail`; legacy bodies used `message`.
   const serverMessage =
-    response && (response.data && response.data.message ? response.data.message : response.data);
+    response && response.data
+      ? response.data.detail || response.data.message || response.data
+      : undefined;
   const message =
     typeof serverMessage === "string" && serverMessage
       ? serverMessage
