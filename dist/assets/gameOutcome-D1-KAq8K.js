@@ -1,1 +1,0 @@
-function e(e,t){return!e||typeof e!=`object`||!t?`none`:e.isDraw===!0?`draw`:e.winnerId&&e.winnerId===t?`won`:e.loserId&&e.loserId===t?`lost`:`none`}function t(e){return e===`draw`||e===`won`||e===`lost`}export{t as n,e as t};
