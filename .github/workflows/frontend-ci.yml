@@ -21,3 +21,22 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  api-types-freshness:
+    # API-04: the generated TypeScript types must match the backend's
+    # published OpenAPI specs. Regenerate from a sibling checkout of the
+    # backend repository and fail when the committed types drift.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Petretooo/web-platform-for-games-server-microservices
+          path: ../web-platform-for-games-server-microservices
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+      - run: npm ci
+      - run: npm run generate:api-types
+      - run: git diff --exit-code -- src/app/api-types/
