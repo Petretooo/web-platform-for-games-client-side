@@ -10,8 +10,8 @@ import { normalizeApiError } from "./apiError";
 //
 // baseURL defaults to "" (relative URLs): the Vite dev proxy forwards
 // /api/* to the gateway, and the production deployment serves the app
-// and API from the same origin. Set REACT_APP_API_BASE_URL to point at
-// a different API origin (VITE_API_BASE_URL).
+// and API from the same origin. Set VITE_API_BASE_URL to point at a
+// different API origin.
 //
 // Request interceptor: attach the stored user's Bearer token, if any.
 // Response interceptor: every failure rejects with the normalized Error

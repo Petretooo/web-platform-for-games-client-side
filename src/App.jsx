@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 import AuthRoute from "./app/components/AuthRoute";
 import "./App.css";
 import { GAMES } from "./app/config/games";
@@ -102,6 +102,8 @@ const ROUTE_TABLE = [
     auth: true,
     element: <DotsAndBoxesMultiplayerGamePage />,
   },
+  // Unknown paths land on the home page instead of a blank screen.
+  { path: "*", element: <Navigate to={ROUTES.ROOT} replace /> },
 ];
 
 const App = () => (

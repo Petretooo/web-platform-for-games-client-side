@@ -1,21 +1,37 @@
 import { useEffect, useId, useState, useTransition } from "react";
 import AppNavbar from "../../components/AppNavbar";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import WordService from "../../services/WordService";
 import { ROUTES } from "../../constants/routes";
 
 import "../../css/pages/wordPage.css";
 
+// Deep links arrive as /words/:page or /words?page=N; both forms resolve
+// to the same page number, defaulting to 1 for anything invalid.
+const parsePage = (value) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+};
+
 const WordPage = () => {
   const [words, setWords] = useState([]);
   const [wordName, setWordName] = useState("");
   const [level, setLevel] = useState("");
-  const [page, setPage] = useState(1);
+  const { page: routePage } = useParams();
+  const [searchParams] = useSearchParams();
+  const [page, setPage] = useState(() => parsePage(routePage ?? searchParams.get("page")));
   const [pageCount, setPageCount] = useState(0);
   const [isPending, startTransition] = useTransition();
   const navigate = useNavigate();
   const wordNameId = useId();
   const levelId = useId();
+
+  // Keep the displayed page in sync when the URL changes behind the
+  // component's back (browser back/forward, pasted deep link).
+  useEffect(() => {
+    const urlPage = parsePage(routePage ?? searchParams.get("page"));
+    setPage((prev) => (prev === urlPage ? prev : urlPage));
+  }, [routePage, searchParams]);
 
   useEffect(() => {
     WordService.getWordsByPage(page).then(({ words, pageCount }) => {
@@ -32,7 +48,9 @@ const WordPage = () => {
   const handleCreateWord = async (event) => {
     event.preventDefault();
     await WordService.createWord(wordName, level);
-    setPage(1);
+    // Go back to the first page through the URL so the sync effect and
+    // the fetch effect both see the change.
+    navigate({ pathname: ROUTES.WORDS, search: "?page=1" });
   };
 
   const handlePageChange = (nextPage) => {
