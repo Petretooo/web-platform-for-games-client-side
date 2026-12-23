@@ -10,9 +10,6 @@ export const API = {
   WORDS: "/api/v1/hangman/words",
   RANKINGS: "/api/v1/hangman/rankings",
   STATISTICS: "/api/v1/statistics",
-  TEST_ALL: "/api/test/all",
-  TEST_USER: "/api/test/user",
-  TEST_PM: "/api/test/pm",
   TEST_ADMIN: "/api/test/admin",
 };
 

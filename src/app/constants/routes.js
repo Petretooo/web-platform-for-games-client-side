@@ -1,4 +1,4 @@
-// Single source of truth for client-side routes. App.js builds its route
+// Single source of truth for client-side routes. App.jsx builds its route
 // table from these, and components navigate / link with them instead of
 // repeating string literals.
 
