@@ -13,6 +13,11 @@ import { normalizeApiError } from "./apiError";
 // and API from the same origin. Set VITE_API_BASE_URL to point at a
 // different API origin.
 //
+// Stateless authentication (SEC-08): the Bearer token in localStorage is
+// the only credential. No cookies are sent or expected - withCredentials
+// stays unset and the backend never creates a server-side session, so
+// sign-out is simply clearing the stored user.
+//
 // Request interceptor: attach the stored user's Bearer token, if any.
 // Response interceptor: every failure rejects with the normalized Error
 // from apiError, so services no longer need per-call .catch handlers.

@@ -24,6 +24,14 @@ beforeEach(() => {
 
 const loadApiClient = async () => (await import("./apiClient")).default;
 
+test("stateless: the client is created without cookie credentials", async () => {
+  const axiosModule = await import("axios");
+  await loadApiClient();
+  expect(axiosModule.default.create).toHaveBeenCalledWith(
+    expect.not.objectContaining({ withCredentials: true }),
+  );
+});
+
 test("request interceptor attaches the stored user's Bearer token", async () => {
   await loadApiClient();
   localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ accessToken: "tok-123" }));
