@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import AuthenticationService from "../services/AuthenticationService";
+import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../services/apiError";
 
 // Shared state for the multiplayer room-list page, used by the single
 // MultiplayerRoomPage for every game. Loads the current user and the
 // game's rooms, and tracks which popups are open.
 export function useGameRoom(game) {
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
   const [gameRooms, setGameRooms] = useState([]);
   const [gameRoom, setGameRoom] = useState(null);
   const [showModal, setShowModal] = useState(false);

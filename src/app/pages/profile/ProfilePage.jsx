@@ -1,17 +1,16 @@
-import { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { Link } from "react-router-dom";
 import { Button, Container } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
-import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 
 const formatAuthorities = (authorities) =>
   authorities.map((authority) => authority.authority).join(" ");
 
 const ProfilePage = () => {
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
 
   return (
     <div>

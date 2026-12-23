@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
 import TicTacToeMultiplayerGamePage from "./TicTacToeMultiplayerGamePage";
+import { AuthProvider } from "../../context/AuthContext";
 
 let capturedOnConnected;
 let subscribeHandler;
@@ -58,7 +59,7 @@ beforeEach(() => {
 });
 
 test("FE-02: a win shows exactly one outcome popup (won)", () => {
-  render(<TicTacToeMultiplayerGamePage />);
+  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
 
   receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me", winnerId: "me", loserId: "opponent" });
@@ -69,7 +70,7 @@ test("FE-02: a win shows exactly one outcome popup (won)", () => {
 });
 
 test("FE-02: a draw shows exactly one outcome popup (draw)", () => {
-  render(<TicTacToeMultiplayerGamePage />);
+  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
 
   receive({ squares: ["X", "O", "X", "X", "O", "O", "O", "X", "X"], senderId: "opponent", isDraw: true });
@@ -80,7 +81,7 @@ test("FE-02: a draw shows exactly one outcome popup (draw)", () => {
 });
 
 test("FE-02: a rejected move (tryAgain) shows no popup and keeps the board", () => {
-  render(<TicTacToeMultiplayerGamePage />);
+  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
 
   receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me", tryAgain: true });
@@ -92,7 +93,7 @@ test("FE-02: a rejected move (tryAgain) shows no popup and keeps the board", () 
 });
 
 test("FE-02: malformed payloads never blank the board", () => {
-  render(<TicTacToeMultiplayerGamePage />);
+  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
 
   receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me" });

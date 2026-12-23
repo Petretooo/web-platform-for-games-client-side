@@ -1,21 +1,21 @@
-import { useState } from "react";
 import { Nav, Navbar, NavbarBrand, NavbarText, NavLink } from "reactstrap";
 import { Link, useNavigate } from "react-router-dom";
-import AuthenticationService from "../services/AuthenticationService";
+import { useAuth } from "../context/AuthContext";
 import { ROUTES, gameHomeRoute } from "../constants/routes";
 import "../css/components/appNavbar.css";
 
 const AppNavbar = () => {
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
   const isLoggedIn = Boolean(user);
   const isAdmin = Boolean(user?.authorities?.some((authority) => authority.authority === "ROLE_ADMIN"));
 
+  // Reactive sign-out: the context clears the user, so every mounted
+  // component re-renders - no full page reload needed (FE-03).
   const handleSignOut = () => {
-    AuthenticationService.signOut();
+    signOut();
     navigate(ROUTES.HOME);
-    navigate(0);
   };
 
   return (

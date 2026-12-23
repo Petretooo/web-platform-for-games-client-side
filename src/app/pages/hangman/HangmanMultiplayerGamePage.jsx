@@ -18,6 +18,7 @@ import hangmanSix from "../../img/hangmanSix.png";
 
 import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome } from "../../utils/gameOutcome";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/ChatPopup";
@@ -39,7 +40,7 @@ const HangmanMultiplayerGamePage = () => {
   const [game, setGame] = useState({});
   const [usedLetters, setUsedLetters] = useState([]);
   const [alphabet, setAlphabet] = useState([]);
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
   const [isGuessing, setIsGuessing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const hasLoadedRef = useRef(false);

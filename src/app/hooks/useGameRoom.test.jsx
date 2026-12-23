@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useGameRoom } from "./useGameRoom";
+import { AuthProvider } from "../context/AuthContext";
 
 const mockGetRooms = vi.fn();
 const mockGetRoomById = vi.fn();
@@ -9,6 +10,8 @@ vi.mock("../services/AuthenticationService", () => ({
   __esModule: true,
   default: { getCurrentUser: () => ({ userId: "me", username: "me" }) },
 }));
+
+const wrapper = ({ children }) => <AuthProvider>{children}</AuthProvider>;
 
 const game = {
   roomService: {
@@ -23,7 +26,7 @@ beforeEach(() => {
 });
 
 test("loads the authoritative room list on mount", async () => {
-  const { result } = renderHook(() => useGameRoom(game));
+  const { result } = renderHook(() => useGameRoom(game), { wrapper });
 
   await waitFor(() => expect(result.current.isLoadingRooms).toBe(false));
   expect(result.current.gameRooms).toEqual([
@@ -34,7 +37,7 @@ test("loads the authoritative room list on mount", async () => {
 
 test("selectRoom re-fetches the room before opening the join popup", async () => {
   mockGetRoomById.mockResolvedValue({ gameRoomId: "room-1", gameRoomName: "Fresh" });
-  const { result } = renderHook(() => useGameRoom(game));
+  const { result } = renderHook(() => useGameRoom(game), { wrapper });
   await waitFor(() => expect(result.current.isLoadingRooms).toBe(false));
 
   await act(async () => {
@@ -48,7 +51,7 @@ test("selectRoom re-fetches the room before opening the join popup", async () =>
 
 test("selectRoom surfaces a load failure instead of opening the popup", async () => {
   mockGetRoomById.mockRejectedValue(new Error("Room not found: room-1"));
-  const { result } = renderHook(() => useGameRoom(game));
+  const { result } = renderHook(() => useGameRoom(game), { wrapper });
   await waitFor(() => expect(result.current.isLoadingRooms).toBe(false));
 
   await act(async () => {
@@ -60,7 +63,7 @@ test("selectRoom surfaces a load failure instead of opening the popup", async ()
 });
 
 test("refreshRooms reloads the list from the server", async () => {
-  const { result } = renderHook(() => useGameRoom(game));
+  const { result } = renderHook(() => useGameRoom(game), { wrapper });
   await waitFor(() => expect(result.current.isLoadingRooms).toBe(false));
 
   mockGetRooms.mockResolvedValue([{ gameRoomId: "room-2", gameRoomName: "New" }]);

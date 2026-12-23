@@ -8,6 +8,7 @@ import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import LoadingState from "../../components/LoadingState";
 import ErrorState from "../../components/ErrorState";
@@ -26,7 +27,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [grid, setGrid] = useState([]);
   const [loadError, setLoadError] = useState("");
   const hasLoadedRef = useRef(false);
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { Link, useNavigate } from "react-router-dom";
 import { GAMES } from "../../config/games";
-import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { errorMessage } from "../../services/apiError";
 import ErrorState from "../../components/ErrorState";
 import { ROUTES, gameRoute, multiplayerRoute, wordsPageRoute } from "../../constants/routes";
@@ -10,7 +10,7 @@ import "../../css/games/hangman/wrapperHangman.css";
 import "../../css/games/hangman/hangmanHomePage.css";
 
 const HangmanHomePage = () => {
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();

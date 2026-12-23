@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 import AuthRoute from "./app/components/AuthRoute";
+import { AuthProvider } from "./app/context/AuthContext";
 import "./App.css";
 import { GAMES } from "./app/config/games";
 import {
@@ -108,17 +109,19 @@ const ROUTE_TABLE = [
 
 const App = () => (
   <Router>
-    <Suspense fallback={null}>
-      <Routes>
-        {ROUTE_TABLE.map(({ path, auth, element, render }) => (
-          <Route
-            key={path}
-            path={path}
-            element={auth ? <AuthRoute element={element} render={render} /> : element}
-          />
-        ))}
-      </Routes>
-    </Suspense>
+    <AuthProvider>
+      <Suspense fallback={null}>
+        <Routes>
+          {ROUTE_TABLE.map(({ path, auth, element, render }) => (
+            <Route
+              key={path}
+              path={path}
+              element={auth ? <AuthRoute element={element} render={render} /> : element}
+            />
+          ))}
+        </Routes>
+      </Suspense>
+    </AuthProvider>
   </Router>
 );
 

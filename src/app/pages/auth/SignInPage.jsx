@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useNavigate } from "react-router-dom";
 import { Container, Form, FormGroup, Label, Row, Col, Alert } from "reactstrap";
-import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { errorMessage } from "../../services/apiError";
 import { ROUTES } from "../../constants/routes";
 import "../../css/pages/signIn.css";
@@ -12,6 +12,7 @@ const SignInPage = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { signin } = useAuth();
   const navigate = useNavigate();
   const usernameId = useId();
   const passwordId = useId();
@@ -30,7 +31,7 @@ const SignInPage = () => {
     setIsSubmitting(true);
     setError("");
     try {
-      await AuthenticationService.signin(username, password);
+      await signin(username, password);
       navigate(ROUTES.ROOT);
     } catch (err) {
       setError(

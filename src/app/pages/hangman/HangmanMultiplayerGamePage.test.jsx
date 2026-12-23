@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import HangmanMultiplayerGamePage from "./HangmanMultiplayerGamePage";
+import { AuthProvider } from "../../context/AuthContext";
 
 const mockSend = vi.fn();
 const mockGetRoomGame = vi.fn();
@@ -79,7 +80,7 @@ beforeEach(() => {
 });
 
 test("FE-06: a guess applies via REST first, then sends the WS outcome check", async () => {
-  render(<HangmanMultiplayerGamePage />);
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -100,7 +101,7 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
   mockSubmitMove.mockImplementation(() => new Promise((resolve) => {
     resolveUpdate = resolve;
   }));
-  render(<HangmanMultiplayerGamePage />);
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -129,7 +130,7 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
 test("FE-06: a WS broadcast refreshes the canonical snapshot", async () => {
   mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(4));
   mockGetUsedLetters.mockResolvedValueOnce([]).mockResolvedValueOnce(["B"]);
-  render(<HangmanMultiplayerGamePage />);
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 

@@ -3,7 +3,7 @@ import AppNavbar from "../../components/AppNavbar";
 import { Container, Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
-import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { errorMessage } from "../../services/apiError";
 
 import "../../css/pages/signUp.css";
@@ -21,6 +21,7 @@ const SignUpPage = () => {
   const [successful, setSuccessful] = useState(false);
   const [isValidForm, setIsValidForm] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { register } = useAuth();
   const [errors, setErrors] = useState({
     username: "",
     email: "",
@@ -63,7 +64,7 @@ const SignUpPage = () => {
     }
     setIsSubmitting(true);
     try {
-      await AuthenticationService.register(username, email, password);
+      await register(username, email, password);
       setMessage("Successful created account!");
       setSuccessful(true);
     } catch (error) {

@@ -9,6 +9,7 @@ import { useStompConnection } from "../../hooks/useStompConnection";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
+import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import "../../css/games/tictactoe/tictactoeGame.css";
 
@@ -21,7 +22,7 @@ const TicTacToeMultiplayerGamePage = () => {
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPopup] = useState(false);
 
-  const [user] = useState(() => AuthenticationService.getCurrentUser());
+  const { user } = useAuth();
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
