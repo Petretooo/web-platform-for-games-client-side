@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { clearCurrentUser, setCurrentUser } from "./authSession";
+import { clearCurrentUser } from "./authSession";
 
 // Capture the interceptors apiClient registers, instead of exercising a
 // real HTTP client.
