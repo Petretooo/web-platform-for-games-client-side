@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  Nav,
-  Navbar,
-  NavbarBrand,
-  NavbarToggler,
-  NavbarText,
-  NavLink,
-} from "reactstrap";
+import { Nav, Navbar, NavbarBrand, NavbarText, NavLink } from "reactstrap";
 import { Link, useNavigate } from "react-router-dom";
 import AuthenticationService from "../services/AuthenticationService";
 import { ROUTES, gameHomeRoute } from "../constants/routes";
@@ -58,7 +51,6 @@ const AppNavbar = () => {
           </NavLink>
         )}
       </Nav>
-      <NavbarToggler />
       {isLoggedIn ? (
         <Nav>
           <NavbarText className="welcome-message">Welcome, </NavbarText>

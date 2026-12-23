@@ -24,7 +24,7 @@ const ResultPopup = ({ result, show = false, homePath, word }) => {
       <Modal show={show} backdrop="static" keyboard={false}>
         <Modal.Body>
           <div className="text-center">
-            <div className="cover-container d-flex w-100 h-30 p-3 mx-auto flex-column">
+            <div className="cover-container d-flex w-100 h-30 p-3 mx-auto flex-column align-items-center">
               <h1>{RESULT_TITLES[result]}</h1>
               {word && <h4>Word: {word}</h4>}
             </div>

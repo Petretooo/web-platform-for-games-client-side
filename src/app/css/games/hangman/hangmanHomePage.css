@@ -1,3 +1,14 @@
+/* Centered, content-sized column for the game home pages and stats:
+   align-items: center keeps buttons as small pills instead of stretching
+   them to the full container width (the old <form class="html"> table
+   wrapper used to shrink-wrap the container). */
+.cover-container{
+    max-width: 42em;
+    margin: 0 auto;
+    text-align: center;
+    align-items: center;
+}
+
 #buttonGame{
     margin-bottom: 30px;
     border-radius: 25px;
