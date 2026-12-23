@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import AppNavbar from "../../components/AppNavbar";
@@ -9,6 +9,9 @@ import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
+import LoadingState from "../../components/LoadingState";
+import ErrorState from "../../components/ErrorState";
+import { errorMessage } from "../../services/apiError";
 import "../../css/games/dotsandboxes/dotsAndBoxesGame.css";
 
 const game = GAMES.dotsandboxes;
@@ -21,6 +24,8 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [drawPopup, setDrawPopup] = useState(false);
 
   const [grid, setGrid] = useState([]);
+  const [loadError, setLoadError] = useState("");
+  const hasLoadedRef = useRef(false);
   const [user] = useState(() => AuthenticationService.getCurrentUser());
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
@@ -134,10 +139,21 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   );
 
   const loadRoomGame = useCallback(() => {
-    game.roomService.getRoomGame(params.roomId).then((gameDetails) => {
-      setGrid([]);
-      renderGrid(gameDetails);
-    });
+    setLoadError("");
+    game.roomService
+      .getRoomGame(params.roomId)
+      .then((gameDetails) => {
+        setGrid([]);
+        renderGrid(gameDetails);
+        hasLoadedRef.current = true;
+      })
+      .catch((err) => {
+        // Only a failed first load surfaces an error; broadcasts keep the
+        // board alive after that.
+        if (!hasLoadedRef.current) {
+          setLoadError(errorMessage(err, "Could not load the game."));
+        }
+      });
   }, [params.roomId, renderGrid]);
 
   useEffect(() => {
@@ -203,8 +219,13 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   return (
     <>
       <AppNavbar />
-      {user.username && (
-        <Container>
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={loadRoomGame} />
+      ) : !hasLoadedRef.current && grid.length === 0 ? (
+        <LoadingState message="Loading game…" />
+      ) : (
+        user.username && (
+          <Container>
           <Row>
             <Col>
               {disableBoard ? (
@@ -217,7 +238,8 @@ const DotsAndBoxesMultiplayerGamePage = () => {
               <ChatRoom username={user.username} roomId={params.roomId} />
             </Col>
           </Row>
-        </Container>
+          </Container>
+        )
       )}
 
       {loserPopup && <ResultPopup result="lost" show={loserPopup} homePath={game.homeRoute} />}

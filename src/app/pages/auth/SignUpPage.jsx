@@ -4,6 +4,7 @@ import { Container, Form, FormGroup, Input, Label, Row, Col } from "reactstrap";
 import { Alert } from "react-bootstrap";
 
 import AuthenticationService from "../../services/AuthenticationService";
+import { errorMessage } from "../../services/apiError";
 
 import "../../css/pages/signUp.css";
 
@@ -19,6 +20,7 @@ const SignUpPage = () => {
   const [message, setMessage] = useState("");
   const [successful, setSuccessful] = useState(false);
   const [isValidForm, setIsValidForm] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({
     username: "",
     email: "",
@@ -59,13 +61,16 @@ const SignUpPage = () => {
     if (!valid) {
       return;
     }
+    setIsSubmitting(true);
     try {
       await AuthenticationService.register(username, email, password);
       setMessage("Successful created account!");
       setSuccessful(true);
     } catch (error) {
       setSuccessful(false);
-      setMessage(error.toString());
+      setMessage(errorMessage(error, "Could not create the account."));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -121,8 +126,8 @@ const SignUpPage = () => {
                 {errors.password && <Alert variant="danger">{errors.password}</Alert>}
               </FormGroup>
 
-              <button type="submit" className="sign-up">
-                Create
+              <button type="submit" className="sign-up" disabled={isSubmitting}>
+                {isSubmitting ? "Creating…" : "Create"}
               </button>
               {!isValidForm && (
                 <Alert variant="danger">Please check the inputs again!</Alert>

@@ -5,6 +5,8 @@ import GameApologizePopup from "../../components/popup/GameApologizePopup";
 import CreateRoomPopup from "../../components/popup/CreateRoomPopup";
 import GameLobbyPopup from "../../components/popup/GameLobbyPopup";
 import { useGameRoom } from "../../hooks/useGameRoom";
+import LoadingState from "../../components/LoadingState";
+import ErrorState from "../../components/ErrorState";
 import "../../css/pages/MultiplayerRoomPage.css";
 
 // One room-list page for every game, driven by the per-game config entry
@@ -30,6 +32,9 @@ const MultiplayerRoomPage = ({ game }) => {
     selectRoom,
     openCreateRoomPopup,
     appendRoom,
+    isLoadingRooms,
+    roomsError,
+    reloadRooms,
   } = useGameRoom(game);
 
   return (
@@ -46,9 +51,14 @@ const MultiplayerRoomPage = ({ game }) => {
             <p className="button-plus">+</p>
           </button>
         </Row>
-        <Row className="rowRooms">
-          {gameRooms &&
-            gameRooms.map((room) => (
+        {isLoadingRooms ? (
+          <LoadingState message="Loading game rooms…" />
+        ) : roomsError ? (
+          <ErrorState message={roomsError} onRetry={reloadRooms} />
+        ) : (
+          <Row className="rowRooms">
+            {gameRooms &&
+              gameRooms.map((room) => (
               <button
                 type="button"
                 className="room-card"
@@ -64,8 +74,9 @@ const MultiplayerRoomPage = ({ game }) => {
                   alt={game.alt}
                 />
               </button>
-            ))}
-        </Row>
+              ))}
+          </Row>
+        )}
       </Container>
       {showModal && gameRoom && (
         <GameRoomJoinPopup

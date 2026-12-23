@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "react-bootstrap";
+import { Alert, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
+import { errorMessage } from "../../services/apiError";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import "../../css/components/popup.css";
 import { lobbyMessageDestination, lobbyTopicDestination } from "../../constants/websocket";
@@ -29,6 +30,7 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
   const [countdownSeconds, setCountdownSeconds] = useState(7);
   const [opponentName, setOpponentName] = useState("");
   const [opponentStatus, setOpponentStatus] = useState("");
+  const [joinError, setJoinError] = useState("");
   const { send, subscribe } = useStompConnection(game.wsPath, {
     onConnected: () => {
       subscribe(lobbyTopicDestination(game.key, room.gameRoomId), handleBroadcast);
@@ -43,9 +45,14 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
       return;
     }
     joinedRoomIdRef.current = room.gameRoomId;
-    game.roomService.joinRoom(room.gameRoomId, user.userId).then((res) => {
-      setRoom(res);
-    });
+    game.roomService
+      .joinRoom(room.gameRoomId, user.userId)
+      .then((res) => {
+        setRoom(res);
+      })
+      .catch((err) => {
+        setJoinError(errorMessage(err, "Could not join the room."));
+      });
     setShowModal(false);
   }, [game, room.gameRoomId, user.userId, setRoom, setShowModal]);
 
@@ -113,6 +120,11 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
           <Modal.Title>Room name: {room.gameRoomName}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          {joinError && (
+            <Alert variant="danger" role="alert">
+              {joinError}
+            </Alert>
+          )}
           {user.username}
           <button
             className="pop-up-buttons lobby"

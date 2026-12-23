@@ -2,6 +2,9 @@ import { useEffect, useId, useState, useTransition } from "react";
 import AppNavbar from "../../components/AppNavbar";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import WordService from "../../services/WordService";
+import { errorMessage } from "../../services/apiError";
+import LoadingState from "../../components/LoadingState";
+import ErrorState from "../../components/ErrorState";
 import { ROUTES } from "../../constants/routes";
 
 import "../../css/pages/wordPage.css";
@@ -21,6 +24,8 @@ const WordPage = () => {
   const [searchParams] = useSearchParams();
   const [page, setPage] = useState(() => parsePage(routePage ?? searchParams.get("page")));
   const [pageCount, setPageCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   const navigate = useNavigate();
   const wordNameId = useId();
@@ -34,20 +39,48 @@ const WordPage = () => {
   }, [routePage, searchParams]);
 
   useEffect(() => {
-    WordService.getWordsByPage(page).then(({ words, pageCount }) => {
-      setWords(words);
-      setPageCount(pageCount);
-    });
+    let cancelled = false;
+    setIsLoading(true);
+    setError("");
+    WordService.getWordsByPage(page)
+      .then(({ words, pageCount }) => {
+        if (!cancelled) {
+          setWords(words);
+          setPageCount(pageCount);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(errorMessage(err, "Could not load the words."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [page]);
 
-  const handleDeleteWord = (deletedWordName) => {
-    WordService.deleteWord(deletedWordName);
-    setWords((prev) => prev.filter((word) => word.wordName !== deletedWordName));
+  const handleDeleteWord = async (deletedWordName) => {
+    try {
+      await WordService.deleteWord(deletedWordName);
+      setWords((prev) => prev.filter((word) => word.wordName !== deletedWordName));
+    } catch (err) {
+      setError(errorMessage(err, "Could not delete the word."));
+    }
   };
 
   const handleCreateWord = async (event) => {
     event.preventDefault();
-    await WordService.createWord(wordName, level);
+    try {
+      await WordService.createWord(wordName, level);
+    } catch (err) {
+      setError(errorMessage(err, "Could not add the word."));
+      return;
+    }
     // Go back to the first page through the URL so the sync effect and
     // the fetch effect both see the change.
     navigate({ pathname: ROUTES.WORDS, search: "?page=1" });
@@ -94,9 +127,13 @@ const WordPage = () => {
           Add Word
         </button>
       </form>
-      <div className="row justify-content-center">
-        <div className="col-auto">
-          <table className="table table-striped table-hover">
+      {error && <ErrorState message={error} />}
+      {isLoading ? (
+        <LoadingState message="Loading words…" />
+      ) : (
+        <div className="row justify-content-center">
+          <div className="col-auto">
+            <table className="table table-striped table-hover">
             <thead className="thead-light">
               <tr>
                 <th>Word</th>
@@ -136,9 +173,10 @@ const WordPage = () => {
                 </button>
               </li>
             ))}
-          </ul>
+            </ul>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { normalizeApiError } from "./apiError";
+import { errorMessage, normalizeApiError } from "./apiError";
 
 describe("normalizeApiError", () => {
   it("reads the detail of a ProblemDetail error body (API-02)", () => {
@@ -30,6 +30,22 @@ describe("normalizeApiError", () => {
     };
 
     expect(normalizeApiError(error).message).toBe("legacy message");
+  });
+
+  it("errorMessage returns the normalized message for display", () => {
+    const normalized = normalizeApiError({
+      response: { status: 409, data: { detail: "Fail -> Username is already taken!" } },
+      message: "Request failed with status code 409",
+    });
+
+    expect(errorMessage(normalized)).toBe("Fail -> Username is already taken!");
+  });
+
+  it("errorMessage falls back when the error carries no message", () => {
+    expect(errorMessage(null, "Fallback text")).toBe("Fallback text");
+    expect(errorMessage(new Error(""))).toBe(
+      "Something went wrong. Please try again.",
+    );
   });
 
   it("falls back to the axios message when the body has no text", () => {

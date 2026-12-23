@@ -7,6 +7,23 @@
 // applies this to every request, so services do not need per-call
 // handlers.
 
+/**
+ * The human-readable text of a failed request for display in the UI: the
+ * normalized ProblemDetail detail when available, otherwise the fallback.
+ * Pages use this instead of `error.toString()`, which leaks the axios
+ * wrapper ("Error: Request failed with status code 500").
+ *
+ * @param {*} error the rejection value (normalized by apiClient, or raw)
+ * @param {string} [fallback] text shown when the error carries no message
+ * @returns {string} the message to display
+ */
+export function errorMessage(error, fallback = "Something went wrong. Please try again.") {
+  if (error && typeof error.message === "string" && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
+
 export function normalizeApiError(error) {
   // Already normalized (e.g. by apiClient's response interceptor):
   // re-normalizing would drop the HTTP status, so pass it through.

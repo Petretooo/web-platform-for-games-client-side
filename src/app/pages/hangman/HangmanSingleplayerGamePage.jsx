@@ -5,6 +5,9 @@ import GameStatsService from "../../services/GameStatsService";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import ResultPopup from "../../components/popup/ResultPopup";
+import LoadingState from "../../components/LoadingState";
+import ErrorState from "../../components/ErrorState";
+import { errorMessage } from "../../services/apiError";
 import hangmanOne from "../../img/hangmanOne.png";
 import hangmanTwo from "../../img/hangmanTwo.png";
 import hangmanThree from "../../img/hangmanThree.png";
@@ -24,6 +27,8 @@ const HangmanSingleplayerGamePage = () => {
   const [usedLetters, setUsedLetters] = useState([]);
   const [alphabet, setAlphabet] = useState([]);
   const [isGuessing, setIsGuessing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const hasLoadedRef = useRef(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
   const params = useParams();
@@ -63,13 +68,19 @@ const HangmanSingleplayerGamePage = () => {
       setGame(fetchedGame);
       setAlphabet(fetchedAlphabet);
       setUsedLetters(fetchedUsedLetters);
+      hasLoadedRef.current = true;
+      setLoadError("");
       const gameStats = await GameStatsService.getGameStats(fetchedGame.id);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
       applyGameResult(gameStats.gameResult);
-    } catch {
-      // Keep the last good snapshot rather than blanking the page.
+    } catch (err) {
+      // Keep the last good snapshot rather than blanking the page; only a
+      // failed first load surfaces an error with a retry.
+      if (!hasLoadedRef.current) {
+        setLoadError(errorMessage(err, "Could not load the game."));
+      }
     }
   }, [params.gameId, applyGameResult]);
 
@@ -111,8 +122,13 @@ const HangmanSingleplayerGamePage = () => {
   return (
     <div>
       <AppNavbar />
-      <div>
-        <Container>
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={refreshSnapshot} />
+      ) : !game.hiddenWord ? (
+        <LoadingState message="Loading game…" />
+      ) : (
+        <div>
+          <Container>
           <Row>
             <Col>
               {usedLetters && (
@@ -154,8 +170,9 @@ const HangmanSingleplayerGamePage = () => {
               </Col>
             )}
           </Row>
-        </Container>
-      </div>
+          </Container>
+        </div>
+      )}
       {loserPopup && (
         <ResultPopup
           result="lost"

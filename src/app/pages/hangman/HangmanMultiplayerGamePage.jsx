@@ -21,6 +21,9 @@ import AuthenticationService from "../../services/AuthenticationService";
 import { deriveGameOutcome } from "../../utils/gameOutcome";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/ChatPopup";
+import LoadingState from "../../components/LoadingState";
+import ErrorState from "../../components/ErrorState";
+import { errorMessage } from "../../services/apiError";
 
 const hangmanConfig = GAMES.hangman;
 
@@ -38,6 +41,8 @@ const HangmanMultiplayerGamePage = () => {
   const [alphabet, setAlphabet] = useState([]);
   const [user] = useState(() => AuthenticationService.getCurrentUser());
   const [isGuessing, setIsGuessing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const hasLoadedRef = useRef(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
   const params = useParams();
@@ -91,13 +96,19 @@ const HangmanMultiplayerGamePage = () => {
       setGame(fetchedGame);
       setAlphabet(fetchedAlphabet);
       setUsedLetters(fetchedUsedLetters);
+      hasLoadedRef.current = true;
+      setLoadError("");
       const gameStats = await GameStatsService.getGameStats(fetchedGame.id);
       if (generation !== snapshotGenerationRef.current) {
         return;
       }
       applyGameResult(gameStats.gameResult);
-    } catch {
-      // Keep the last good snapshot rather than blanking the page.
+    } catch (err) {
+      // Keep the last good snapshot rather than blanking the page; only a
+      // failed first load surfaces an error with a retry.
+      if (!hasLoadedRef.current) {
+        setLoadError(errorMessage(err, "Could not load the game."));
+      }
     }
   }, [params.roomId, applyGameResult]);
 
@@ -178,9 +189,14 @@ const HangmanMultiplayerGamePage = () => {
   return (
     <div>
       <AppNavbar />
-      <div>
-        {user && (
-          <Container>
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={refreshSnapshot} />
+      ) : !game.hiddenWord ? (
+        <LoadingState message="Loading game…" />
+      ) : (
+        <div>
+          {user && (
+            <Container>
             <Row>
               <Col>
                 <Row className="rowLetters">
@@ -222,9 +238,10 @@ const HangmanMultiplayerGamePage = () => {
                 Chat
               </button>
             </Row>
-          </Container>
-        )}
-      </div>
+            </Container>
+          )}
+        </div>
+      )}
       {loserPopup && (
         <ResultPopup
           result="lost"

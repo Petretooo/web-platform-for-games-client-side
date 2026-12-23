@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import AuthenticationService from "../services/AuthenticationService";
+import { errorMessage } from "../services/apiError";
 
 // Shared state for the multiplayer room-list page, used by the single
 // MultiplayerRoomPage for every game. Loads the current user and the
@@ -12,9 +13,19 @@ export function useGameRoom(game) {
   const [showLobbyPopup, setShowLobbyPopup] = useState(false);
   const [showCreateRoomPopup, setShowCreateRoomPopup] = useState(false);
   const [showApologizeModal, setShowApologizeModal] = useState(false);
+  const [isLoadingRooms, setIsLoadingRooms] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
 
-  const loadRooms = useCallback(() => {
-    game.roomService.getRooms().then((rooms) => setGameRooms(rooms));
+  const loadRooms = useCallback(async () => {
+    setIsLoadingRooms(true);
+    setRoomsError("");
+    try {
+      setGameRooms(await game.roomService.getRooms());
+    } catch (err) {
+      setRoomsError(errorMessage(err, "Could not load the game rooms."));
+    } finally {
+      setIsLoadingRooms(false);
+    }
   }, [game]);
 
   useEffect(() => {
@@ -51,6 +62,9 @@ export function useGameRoom(game) {
     selectRoom,
     openCreateRoomPopup,
     appendRoom,
+    isLoadingRooms,
+    roomsError,
+    reloadRooms: loadRooms,
   };
 }
 
