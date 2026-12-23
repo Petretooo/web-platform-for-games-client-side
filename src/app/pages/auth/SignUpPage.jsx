@@ -45,7 +45,7 @@ const SignUpPage = () => {
         setEmail(value);
         break;
       case "password":
-        nextErrors.password = value.length < 8 ? "Password must be 8 characters long!" : "";
+        nextErrors.password = value.length < 10 ? "Password must be 10 characters long!" : "";
         setPassword(value);
         break;
       default:
