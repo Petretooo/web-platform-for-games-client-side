@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { errorMessage } from "../../services/apiError";
+import { playerId, playerUsername } from "../../utils/roomPlayers";
 import { useStompConnection } from "../../hooks/useStompConnection";
 import "../../css/components/popup.css";
 import { lobbyMessageDestination, lobbyTopicDestination } from "../../constants/websocket";
@@ -19,9 +20,19 @@ import { multiplayerRoomRoute } from "../../constants/routes";
  *   showLobby?: boolean,
  *   setShowLobby: (open: boolean) => void,
  *   setShowModal: (open: boolean) => void,
+ *   onLobbyClosed?: () => void,
  * }} props
  */
-const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowLobby, setShowModal }) => {
+const GameLobbyPopup = ({
+  game,
+  room,
+  setRoom,
+  user,
+  showLobby = false,
+  setShowLobby,
+  setShowModal,
+  onLobbyClosed,
+}) => {
   const navigate = useNavigate();
   const countdownStartedRef = useRef(false);
   const joinedRoomIdRef = useRef(null);
@@ -49,6 +60,15 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
       .joinRoom(room.gameRoomId, user.userId)
       .then((res) => {
         setRoom(res);
+        // The join response is the authoritative room: seed the opponent
+        // from it instead of waiting for the first lobby broadcast
+        // (FE-05). Broadcasts still update the name/status afterwards.
+        const opponent =
+          playerId(res.firstUser) === user.userId ? res.secondUser : res.firstUser;
+        const opponentName = playerUsername(opponent);
+        if (opponentName) {
+          setOpponentName(opponentName);
+        }
       })
       .catch((err) => {
         setJoinError(errorMessage(err, "Could not join the room."));
@@ -101,9 +121,21 @@ const GameLobbyPopup = ({ game, room, setRoom, user, showLobby = false, setShowL
 
   const closeLobby = () => {
     if (room.firstUser != null && room.secondUser != null) {
-      game.roomService.leaveRoom(room.gameRoomId, user.userId).then((res) => {
-        setRoom(res);
-      });
+      game.roomService
+        .leaveRoom(room.gameRoomId, user.userId)
+        .then((res) => {
+          setRoom(res);
+        })
+        .catch((err) => {
+          setJoinError(errorMessage(err, "Could not leave the room."));
+        })
+        .finally(() => {
+          if (onLobbyClosed) {
+            onLobbyClosed();
+          }
+        });
+    } else if (onLobbyClosed) {
+      onLobbyClosed();
     }
     setShowLobby(false);
   };

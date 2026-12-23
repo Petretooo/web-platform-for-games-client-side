@@ -31,7 +31,7 @@ const MultiplayerRoomPage = ({ game }) => {
     setShowApologizeModal,
     selectRoom,
     openCreateRoomPopup,
-    appendRoom,
+    refreshRooms,
     isLoadingRooms,
     roomsError,
     reloadRooms,
@@ -99,7 +99,7 @@ const MultiplayerRoomPage = ({ game }) => {
           game={game}
           showCreateRoomPopup={showCreateRoomPopup}
           setShowCreateRoomPopup={setShowCreateRoomPopup}
-          onRoomCreated={appendRoom}
+          onRoomCreated={refreshRooms}
         />
       )}
       {showLobbyPopup && gameRoom && (
@@ -111,6 +111,7 @@ const MultiplayerRoomPage = ({ game }) => {
           showLobby={showLobbyPopup}
           setShowLobby={setShowLobbyPopup}
           setShowModal={setShowModal}
+          onLobbyClosed={refreshRooms}
         />
       )}
     </div>

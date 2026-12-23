@@ -32,19 +32,29 @@ export function useGameRoom(game) {
     loadRooms();
   }, [loadRooms]);
 
-  const selectRoom = (room) => {
-    setGameRoom(room);
-    setShowModal(true);
+  // Re-fetch the room from the server before deciding anything about it:
+  // the list entry may be stale (another player may have joined since the
+  // list loaded), and the join popup must judge occupancy on authoritative
+  // state (FE-05).
+  const selectRoom = async (room) => {
+    setRoomsError("");
+    try {
+      const freshRoom = await game.roomService.getRoomById(room.gameRoomId);
+      setGameRoom(freshRoom);
+      setShowModal(true);
+    } catch (err) {
+      setRoomsError(errorMessage(err, "Could not load the room."));
+    }
   };
 
   const openCreateRoomPopup = () => {
     setShowCreateRoomPopup(true);
   };
 
-  // Append a freshly created room without mutating the previous array.
-  const appendRoom = (room) => {
-    setGameRooms((prev) => [...prev, room]);
-  };
+  // The room list is authoritative server state: after a room is created
+  // or left, reload it instead of patching local state with a possibly
+  // different representation of the room (FE-05).
+  const refreshRooms = loadRooms;
 
   return {
     user,
@@ -61,7 +71,7 @@ export function useGameRoom(game) {
     setShowApologizeModal,
     selectRoom,
     openCreateRoomPopup,
-    appendRoom,
+    refreshRooms,
     isLoadingRooms,
     roomsError,
     reloadRooms: loadRooms,

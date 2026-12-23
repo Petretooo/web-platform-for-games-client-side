@@ -1,4 +1,5 @@
 import { Modal } from "react-bootstrap";
+import { roomOccupancy } from "../../utils/roomPlayers";
 
 import "../../css/components/popup.css";
 
@@ -23,22 +24,19 @@ const GameRoomJoinPopup = ({
   const closePopup = () => setShowModal(false);
 
   const resolveJoinTarget = () => {
-    if (room.firstUser == null && room.secondUser == null) {
+    // The room was re-fetched authoritatively by useGameRoom.selectRoom,
+    // so occupancy is judged on fresh state. Player slots are objects for
+    // hangman and id strings for the other games - roomOccupancy handles
+    // both (FE-05).
+    const occupancy = roomOccupancy(room);
+    if (occupancy.isEmpty || !occupancy.isFull) {
       setShowLobbyPopup(true);
-    } else if (
-      (room.firstUser == null && room.secondUser != null) ||
-      (room.firstUser != null && room.secondUser == null)
-    ) {
+    } else if (occupancy.isMember(user.userId)) {
       setShowLobbyPopup(true);
-      setShowModal(false);
-    } else if (room.firstUser != null && room.secondUser != null) {
-      if (room.firstUser.userId === user.userId || room.secondUser.userId === user.userId) {
-        setShowLobbyPopup(true);
-      } else {
-        setShowApologizeModal(true);
-      }
-      setShowModal(false);
+    } else {
+      setShowApologizeModal(true);
     }
+    setShowModal(false);
     closePopup();
   };
 
