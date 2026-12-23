@@ -12,11 +12,12 @@ import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
 import LoadingState from "../../components/LoadingState";
 import ErrorState from "../../components/ErrorState";
+import { DotsBoard } from "../../components/dots/DotsBoard";
+import { buildDotsBoard, dotsBoardOrigin } from "../../utils/dotsBoard";
 import { errorMessage } from "../../services/apiError";
 import "../../css/games/dotsandboxes/dotsAndBoxesGame.css";
 
 const game = GAMES.dotsandboxes;
-const CELL_OFFSET = 60;
 
 const DotsAndBoxesMultiplayerGamePage = () => {
   const [disableBoard, setDisableBoard] = useState(false);
@@ -24,7 +25,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPopup] = useState(false);
 
-  const [grid, setGrid] = useState([]);
+  const [board, setBoard] = useState(null);
   const [loadError, setLoadError] = useState("");
   const hasLoadedRef = useRef(false);
   const { user } = useAuth();
@@ -48,104 +49,36 @@ const DotsAndBoxesMultiplayerGamePage = () => {
     [params.roomId, send],
   );
 
-  const handleEdgeClick = useCallback(
-    (event) => {
-      const { active, fromDot, toDot } = event.target.dataset;
-
-      if (active === "true") {
-        sendMove(`${fromDot}-${toDot}`);
+  const handleEdgeSelect = useCallback(
+    (edge) => {
+      if (edge.available) {
+        sendMove(`${edge.fromDot}-${edge.toDot}`);
       }
     },
     [sendMove],
   );
 
-  const renderGrid = useCallback(
-    (gameDetails) => {
-      if (
-        !gameDetails ||
-        !Array.isArray(gameDetails.boxDetails) ||
-        !Array.isArray(gameDetails.edges)
-      ) {
-        return; // Rejected / malformed payload: keep the current grid.
-      }
-      const { boxDetails, edges, gameSize } = gameDetails;
-
-      let boxId = 0;
-      let lineId = 0;
-      let dotId = 0;
-      const originX = window.innerWidth / 2 - (gameSize * CELL_OFFSET) / 2;
-      const originY = CELL_OFFSET * 2.5;
-      const createdGrid = [];
-      for (let row = 0; row < gameSize; row++) {
-        for (let col = 0; col < gameSize; col++) {
-          const x = originX + col * CELL_OFFSET;
-          const y = originY + row * CELL_OFFSET;
-          createdGrid.push(
-            <div key={`${row}-${col}`}>
-              {row <= gameSize - 2 && col <= gameSize - 2 && (
-                <div
-                  className="box"
-                  style={{
-                    zIndex: col - 1,
-                    left: `${x + 2.5}px`,
-                    top: `${y + 2.5}px`,
-                    backgroundColor: `${boxDetails[boxId].boxColor}`,
-                  }}
-                  data-id={boxDetails[boxId++].boxName}
-                />
-              )}
-              {col <= gameSize - 2 && (
-                <div
-                  className="line lineh"
-                  style={{
-                    zIndex: col,
-                    left: `${x}px`,
-                    top: `${y}px`,
-                    backgroundColor: `${edges[lineId].edgeColor}`,
-                  }}
-                  data-active={edges[lineId].edgeAvailable}
-                  data-from-dot={`${edges[lineId].fromDot}`}
-                  data-to-dot={`${edges[lineId++].toDot}`}
-                  onClick={handleEdgeClick}
-                />
-              )}
-              {row <= gameSize - 2 && (
-                <div
-                  className="line linev"
-                  style={{
-                    zIndex: col,
-                    left: `${x}px`,
-                    top: `${y}px`,
-                    backgroundColor: `${edges[lineId].edgeColor}`,
-                  }}
-                  data-active={edges[lineId].edgeAvailable}
-                  data-from-dot={`${edges[lineId].fromDot}`}
-                  data-to-dot={`${edges[lineId++].toDot}`}
-                  onClick={handleEdgeClick}
-                />
-              )}
-              <div
-                className="dot"
-                style={{ zIndex: col, left: `${x - 5}px`, top: `${y - 5}px` }}
-                data-box={dotId}
-              />
-            </div>,
-          );
-          dotId++;
-        }
-      }
-      setGrid(createdGrid);
-    },
-    [handleEdgeClick],
-  );
+  // Rejected / malformed payloads keep the current board (FE-07).
+  const applyGameDetails = useCallback((gameDetails) => {
+    if (!gameDetails || !Number.isInteger(gameDetails.gameSize)) {
+      return;
+    }
+    const nextBoard = buildDotsBoard(
+      gameDetails,
+      dotsBoardOrigin(gameDetails.gameSize, window.innerWidth),
+    );
+    if (nextBoard) {
+      setBoard(nextBoard);
+    }
+  }, []);
 
   const loadRoomGame = useCallback(() => {
     setLoadError("");
     game.roomService
       .getRoomGame(params.roomId)
       .then((gameDetails) => {
-        setGrid([]);
-        renderGrid(gameDetails);
+        setBoard(null);
+        applyGameDetails(gameDetails);
         hasLoadedRef.current = true;
       })
       .catch((err) => {
@@ -155,14 +88,14 @@ const DotsAndBoxesMultiplayerGamePage = () => {
           setLoadError(errorMessage(err, "Could not load the game."));
         }
       });
-  }, [params.roomId, renderGrid]);
+  }, [params.roomId, applyGameDetails]);
 
   useEffect(() => {
     loadRoomGame();
   }, [loadRoomGame]);
 
   const applyBroadcast = (broadcast) => {
-    renderGrid(broadcast.gameDetails);
+    applyGameDetails(broadcast.gameDetails);
 
     const currentUser = AuthenticationService.getCurrentUser();
 
@@ -222,17 +155,19 @@ const DotsAndBoxesMultiplayerGamePage = () => {
       <AppNavbar />
       {loadError ? (
         <ErrorState message={loadError} onRetry={loadRoomGame} />
-      ) : !hasLoadedRef.current && grid.length === 0 ? (
+      ) : !hasLoadedRef.current && board === null ? (
         <LoadingState message="Loading game…" />
       ) : (
         user.username && (
           <Container>
           <Row>
             <Col>
-              {disableBoard ? (
-                <div className="gridLocked">{grid}</div>
-              ) : (
-                <div className="gridUnlocked">{grid}</div>
+              {board && (
+                <DotsBoard
+                  board={board}
+                  disabled={disableBoard}
+                  onEdgeSelect={handleEdgeSelect}
+                />
               )}
             </Col>
             <Col>

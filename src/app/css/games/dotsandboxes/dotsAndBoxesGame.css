@@ -160,11 +160,16 @@ font-size: 20px;
 
 .line{
   position: absolute;
-  background-color: whitesmoke;	
+  background-color: whitesmoke;
   cursor: pointer;
   z-index: 1;
   margin-left: -696px;
   margin-top: -12px;
+  /* Edges are buttons (FE-07): reset UA button chrome so they render
+     exactly like the previous divs. */
+  border: none;
+  padding: 0;
+  font: inherit;
 }
 
 .lineColoredBlue{
