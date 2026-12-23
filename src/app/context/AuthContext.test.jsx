@@ -85,6 +85,26 @@ test("signOut clears the reactive state", async () => {
   expect(screen.getByTestId("state")).toHaveTextContent("signed-out");
 });
 
+test("AuthRoute blocks non-admins from admin routes (SEC-12)", async () => {
+  setCurrentUser(USER); // ROLE_USER only
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/admin"]}>
+        <Routes>
+          <Route
+            path="/admin"
+            element={<AuthRoute element={<div>Admin</div>} admin />}
+          />
+          <Route path="/" element={<div>Home</div>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+
+  expect(await screen.findByText("Home")).toBeInTheDocument();
+  expect(screen.queryByText("Admin")).not.toBeInTheDocument();
+});
+
 test("AuthRoute redirects when signed out and renders when signed in", async () => {
   const renderGuarded = () => (
     <AuthProvider>

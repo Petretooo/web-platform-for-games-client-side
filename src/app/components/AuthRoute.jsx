@@ -7,12 +7,20 @@ import { ROUTES } from "../constants/routes";
 // per-game config - can use the render form. Unauthenticated visitors are
 // redirected to sign-in, remembering where they were headed. The user
 // comes from the reactive auth state, so signing in re-renders the guard
-// without a page reload (FE-03).
-const AuthRoute = ({ element, render: renderProp }) => {
+// without a page reload (FE-03). Admin routes additionally require the
+// ROLE_ADMIN authority (SEC-12) - a UI convenience only; the backend
+// remains authoritative.
+const AuthRoute = ({ element, render: renderProp, admin = false }) => {
   const { user } = useAuth();
   const location = useLocation();
   if (!user) {
     return <Navigate to={ROUTES.SIGNIN} replace state={{ from: location }} />;
+  }
+  const isAdmin = Boolean(
+    user.authorities?.some((authority) => authority.authority === "ROLE_ADMIN"),
+  );
+  if (admin && !isAdmin) {
+    return <Navigate to={ROUTES.ROOT} replace />;
   }
   return renderProp ? renderProp() : element;
 };

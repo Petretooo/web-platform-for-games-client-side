@@ -53,7 +53,7 @@ const ROUTE_TABLE = [
   { path: ROUTES.HOME, element: <HomePage /> },
   { path: ROUTES.STATS, element: <StatsPage /> },
   { path: ROUTES.PROFILE, auth: true, element: <ProfilePage /> },
-  { path: ROUTES.ADMIN, auth: true, element: <AdminPage /> },
+  { path: ROUTES.ADMIN, auth: true, admin: true, element: <AdminPage /> },
   { path: ROUTES.SIGNIN, element: <SignInPage /> },
   { path: ROUTES.SIGNUP, element: <SignUpPage /> },
   { path: gameHomeRoute("hangman"), auth: true, element: <HangmanHomePage /> },
@@ -112,11 +112,13 @@ const App = () => (
     <AuthProvider>
       <Suspense fallback={null}>
         <Routes>
-          {ROUTE_TABLE.map(({ path, auth, element, render }) => (
+          {ROUTE_TABLE.map(({ path, auth, admin, element, render }) => (
             <Route
               key={path}
               path={path}
-              element={auth ? <AuthRoute element={element} render={render} /> : element}
+              element={
+                auth ? <AuthRoute element={element} render={render} admin={admin} /> : element
+              }
             />
           ))}
         </Routes>
