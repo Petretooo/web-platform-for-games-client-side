@@ -63,7 +63,9 @@ const ChatRoom = ({ username, roomId }) => {
                 {publicChats.map((chat, index) => (
                   <li
                     className={`message ${chat.senderName === username && "self"}`}
-                    key={`${chat.senderName}-${chat.date || ""}-${chat.message}-${index}`}
+                    // CHAT-04: stable server id as the key; fall back to the
+                    // composite only for messages that arrived without one.
+                    key={chat.id ?? `${chat.senderName}-${chat.date || ""}-${chat.message}-${index}`}
                   >
                     {chat.senderName !== username ? (
                       <div className="message-other-user">

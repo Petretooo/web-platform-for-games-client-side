@@ -20,9 +20,19 @@ export function applyChatDiscussion(previous, discussion) {
     case "JOIN":
       // Snapshot: copy so later appends never mutate the payload array.
       return [...discussion.messages];
-    case "MESSAGE":
+    case "MESSAGE": {
       // Delta: append only the new messages, preserving everything already shown.
-      return [...previous, ...discussion.messages];
+      // CHAT-04: messages carry a stable server id; skip any delta whose id is
+      // already visible (reconnect replays, duplicate broadcasts) instead of
+      // rendering it twice. Messages without an id always append.
+      const seenIds = new Set(
+        previous.map((chat) => chat.id).filter((id) => id != null),
+      );
+      const fresh = discussion.messages.filter(
+        (chat) => chat.id == null || !seenIds.has(chat.id),
+      );
+      return [...previous, ...fresh];
+    }
     case "LEAVE":
       // CHAT-03: one player's leave preserves the other players' history.
       return previous;

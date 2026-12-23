@@ -47,6 +47,27 @@ test("MESSAGE appends to a JOIN snapshot instead of overwriting it", () => {
   expect(result[1].message).toBe("new");
 });
 
+test("CHAT-04: MESSAGE deltas with an already-visible id are not duplicated", () => {
+  const withId = (id, senderName, message) => ({ id, senderName, message });
+  const joined = applyChatDiscussion([], {
+    status: "JOIN",
+    messages: [withId("m1", "alice", "hello")],
+  });
+  // Replayed delta (same id) must not render twice.
+  const replayed = applyChatDiscussion(joined, {
+    status: "MESSAGE",
+    messages: [withId("m1", "alice", "hello")],
+  });
+  expect(replayed).toHaveLength(1);
+  // A genuinely new id still appends.
+  const appended = applyChatDiscussion(replayed, {
+    status: "MESSAGE",
+    messages: [withId("m2", "bob", "hi back")],
+  });
+  expect(appended).toHaveLength(2);
+  expect(appended[1].id).toBe("m2");
+});
+
 test("CHAT-03: LEAVE preserves the history", () => {
   const previous = [msg("alice", "hello")];
   expect(applyChatDiscussion(previous, { status: "LEAVE", messages: [] })).toBe(previous);
