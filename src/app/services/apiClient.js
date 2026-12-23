@@ -1,6 +1,5 @@
 import axios from "axios";
-import { STORAGE_KEYS } from "../constants/storageKeys";
-import { getStoredJson } from "../utils/storage";
+import { getCurrentUser } from "./authSession";
 import { normalizeApiError } from "./apiError";
 
 // The one axios instance for the whole app. Services import this instead
@@ -13,10 +12,11 @@ import { normalizeApiError } from "./apiError";
 // and API from the same origin. Set VITE_API_BASE_URL to point at a
 // different API origin.
 //
-// Stateless authentication (SEC-08): the Bearer token in localStorage is
-// the only credential. No cookies are sent or expected - withCredentials
-// stays unset and the backend never creates a server-side session, so
-// sign-out is simply clearing the stored user.
+// Stateless authentication (SEC-08): the Bearer token is the only
+// credential. It lives only in memory (authSession, SEC-09) - no cookies
+// are sent or expected, withCredentials stays unset, and the backend
+// never creates a server-side session, so sign-out is simply clearing
+// the in-memory user.
 //
 // Request interceptor: attach the stored user's Bearer token, if any.
 // Response interceptor: every failure rejects with the normalized Error
@@ -26,7 +26,7 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const user = getStoredJson(STORAGE_KEYS.USER);
+  const user = getCurrentUser();
   if (user && user.accessToken) {
     config.headers.Authorization = `Bearer ${user.accessToken}`;
   }

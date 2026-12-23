@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import AuthRoute from "../components/AuthRoute";
+import { clearCurrentUser, setCurrentUser } from "../services/authSession";
 
 const mockPost = vi.fn();
 
@@ -36,10 +37,10 @@ function Probe() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  localStorage.clear();
+  clearCurrentUser();
 });
 
-test("starts signed out when nothing is stored", () => {
+test("starts signed out when nothing is in memory", () => {
   render(
     <AuthProvider>
       <Probe />
@@ -49,7 +50,7 @@ test("starts signed out when nothing is stored", () => {
   expect(screen.getByTestId("state")).toHaveTextContent("signed-out");
 });
 
-test("signin updates the reactive state without a reload", async () => {
+test("signin updates the reactive state without a reload and keeps the token in memory only", async () => {
   mockPost.mockResolvedValue({ data: USER });
   render(
     <AuthProvider>
@@ -62,7 +63,9 @@ test("signin updates the reactive state without a reload", async () => {
   });
 
   expect(await screen.findByTestId("state")).toHaveTextContent("alice");
-  expect(localStorage.getItem("user")).toContain("alice");
+  // SEC-09: the token is never written to persistent browser storage.
+  expect(localStorage.getItem("user")).toBeNull();
+  expect(sessionStorage.getItem("user")).toBeNull();
 });
 
 test("signOut clears the reactive state", async () => {
@@ -80,23 +83,6 @@ test("signOut clears the reactive state", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
   expect(screen.getByTestId("state")).toHaveTextContent("signed-out");
-  expect(localStorage.getItem("user")).toBeNull();
-});
-
-test("a storage event from another tab syncs the state", async () => {
-  render(
-    <AuthProvider>
-      <Probe />
-    </AuthProvider>,
-  );
-  expect(screen.getByTestId("state")).toHaveTextContent("signed-out");
-
-  act(() => {
-    localStorage.setItem("user", JSON.stringify(USER));
-    window.dispatchEvent(new StorageEvent("storage", { key: "user" }));
-  });
-
-  expect(await screen.findByTestId("state")).toHaveTextContent("alice");
 });
 
 test("AuthRoute redirects when signed out and renders when signed in", async () => {
@@ -115,7 +101,7 @@ test("AuthRoute redirects when signed out and renders when signed in", async () 
   expect(await screen.findByText("Sign in page")).toBeInTheDocument();
   unmount();
 
-  localStorage.setItem("user", JSON.stringify(USER));
+  setCurrentUser(USER);
   render(renderGuarded());
   expect(await screen.findByText("Protected")).toBeInTheDocument();
 });

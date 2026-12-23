@@ -1,13 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import AuthenticationService from "../services/AuthenticationService";
-import { STORAGE_KEYS } from "../constants/storageKeys";
 
-// Reactive authentication state (FE-03). localStorage remains the source
-// of truth for the apiClient request interceptor, but every component
-// that needs the current user reads it through useAuth() instead of
-// snapshotting AuthenticationService.getCurrentUser() once on mount -
-// so signing in or out re-renders the navbar, guards and pages
-// immediately, without a full page reload.
+// Reactive authentication state (FE-03). The user lives only in memory
+// (authSession, SEC-09) - there is no persistent storage to sync from,
+// so a page reload starts signed out. Every component that needs the
+// current user reads it through useAuth() instead of snapshotting
+// AuthenticationService.getCurrentUser() once on mount - so signing in
+// or out re-renders the navbar, guards and pages immediately, without
+// a full page reload.
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -16,18 +16,6 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(() => {
     setUser(AuthenticationService.getCurrentUser());
   }, []);
-
-  // Keep every tab in sync: a sign-in or sign-out in another tab fires
-  // a storage event here.
-  useEffect(() => {
-    const handleStorage = (event) => {
-      if (event.key === STORAGE_KEYS.USER) {
-        refreshUser();
-      }
-    };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, [refreshUser]);
 
   const signin = useCallback(
     async (username, password) => {

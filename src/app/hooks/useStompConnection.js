@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
+import AuthenticationService from "../services/AuthenticationService";
 import buildWsUrl from "../services/websocketUrl";
 
 // One STOMP connection for every lobby, game page and the chat room,
@@ -31,8 +32,15 @@ export function useStompConnection(wsPath, { onConnected, onError } = {}) {
     if (!wsPath) {
       return undefined;
     }
+    // The token rides in the STOMP CONNECT frame, not the URL (SEC-09):
+    // the backend validates it there and binds the principal to the
+    // session. Read fresh at connect time from the in-memory session.
+    const user = AuthenticationService.getCurrentUser();
     const client = new Client({
       webSocketFactory: () => new SockJS(buildWsUrl(wsPath)),
+      connectHeaders: user?.accessToken
+        ? { Authorization: `Bearer ${user.accessToken}` }
+        : {},
       reconnectDelay: 0,
       onConnect: () => {
         setConnected(true);

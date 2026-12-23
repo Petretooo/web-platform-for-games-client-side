@@ -1,21 +1,23 @@
 import apiClient from "./apiClient";
 import { API } from "../constants/api";
 import { ROUTES } from "../constants/routes";
-import { STORAGE_KEYS } from "../constants/storageKeys";
-import { getStoredJson, removeItem, setStoredJson } from "../utils/storage";
+import { clearCurrentUser, getCurrentUser, setCurrentUser } from "./authSession";
 
+// Sign-in / sign-up over the auth API. The signed-in user (including the
+// access token) lives only in memory via authSession (SEC-09) - never in
+// persistent browser storage.
 class AuthenticationService {
   signin(username, password) {
     return apiClient.post(API.AUTH_TOKENS, { username, password }).then((response) => {
       if (response.data.accessToken) {
-        setStoredJson(STORAGE_KEYS.USER, response.data);
+        setCurrentUser(response.data);
       }
       return response.data;
     });
   }
 
   signOut() {
-    removeItem(STORAGE_KEYS.USER);
+    clearCurrentUser();
   }
 
   register(username, email, password) {
@@ -27,8 +29,7 @@ class AuthenticationService {
   }
 
   getCurrentUser() {
-    // Corrupt stored user: treat as signed out instead of crashing.
-    return getStoredJson(STORAGE_KEYS.USER);
+    return getCurrentUser();
   }
 
   checkAuthority(user) {

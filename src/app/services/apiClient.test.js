@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { STORAGE_KEYS } from "../constants/storageKeys";
+import { clearCurrentUser, setCurrentUser } from "./authSession";
 
 // Capture the interceptors apiClient registers, instead of exercising a
 // real HTTP client.
@@ -18,7 +18,7 @@ vi.mock("axios", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  localStorage.clear();
+  clearCurrentUser();
   vi.resetModules();
 });
 
@@ -32,9 +32,10 @@ test("stateless: the client is created without cookie credentials", async () => 
   );
 });
 
-test("request interceptor attaches the stored user's Bearer token", async () => {
+test("request interceptor attaches the in-memory user's Bearer token", async () => {
   await loadApiClient();
-  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ accessToken: "tok-123" }));
+  const { setCurrentUser: setUser } = await import("./authSession");
+  setUser({ accessToken: "tok-123" });
   const config = interceptors.request({ headers: {} });
   expect(config.headers.Authorization).toBe("Bearer tok-123");
 });
@@ -42,7 +43,8 @@ test("request interceptor attaches the stored user's Bearer token", async () => 
 test("request interceptor adds no header when signed out or tokenless", async () => {
   await loadApiClient();
   expect(interceptors.request({ headers: {} }).headers).toEqual({});
-  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ username: "a" }));
+  const { setCurrentUser: setUser } = await import("./authSession");
+  setUser({ username: "a" });
   expect(interceptors.request({ headers: {} }).headers).toEqual({});
 });
 

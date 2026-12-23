@@ -22,7 +22,6 @@ const ProfilePage = () => {
               <h2>User Info</h2>
               <ul>
                 <li>Username: {user.username}</li>
-                <li>Access Token: {user.accessToken}</li>
                 <li>Authorities: {formatAuthorities(user.authorities)}</li>
                 <li>Id: {user.userId}</li>
               </ul>
