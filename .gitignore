@@ -7,6 +7,10 @@
 
 # testing
 /coverage
+# QA-06: Playwright run output (screenshots/traces/videos on failure)
+/test-results/
+/playwright-report/
+/blob-report/
 
 # production
 /build

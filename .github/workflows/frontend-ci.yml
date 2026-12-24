@@ -22,6 +22,64 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    # QA-06: Playwright end-to-end coverage against a disposable full
+    # stack. The backend sibling checkout provides local-stack.sh and
+    # docker-compose.yml; the job brings up MySQL/Kafka/MongoDB/Neo4j,
+    # builds and starts every service, runs the specs headless, then
+    # tears the stack down. Screenshots, traces and videos are kept
+    # only on failure (see playwright.config.js) and uploaded here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Petretooo/web-platform-for-games-server-microservices
+          path: ../web-platform-for-games-server-microservices
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: ../web-platform-for-games-server-microservices/pom.xml
+      - run: npm ci
+      - name: Start infrastructure containers
+        working-directory: ../web-platform-for-games-server-microservices
+        run: docker compose up -d --wait
+      - name: Build backend jars
+        working-directory: ../web-platform-for-games-server-microservices
+        run: ./mvnw -B -ntp package -DskipTests
+      - name: Start the full stack
+        working-directory: ../web-platform-for-games-server-microservices
+        run: ./local-stack.sh start
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright end-to-end tests
+        run: npm run test:e2e
+      - name: Upload Playwright report and failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop the full stack
+        if: always()
+        working-directory: ../web-platform-for-games-server-microservices
+        run: ./local-stack.sh stop || true
+      - name: Stop infrastructure containers
+        if: always()
+        working-directory: ../web-platform-for-games-server-microservices
+        run: docker compose down -v || true
+
   api-types-freshness:
     # API-04: the generated TypeScript types must match the backend's
     # published OpenAPI specs. Regenerate from a sibling checkout of the

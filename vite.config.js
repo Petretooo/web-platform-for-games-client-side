@@ -23,5 +23,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/setupTests.js"],
     globals: true,
+    // QA-06: e2e/*.spec.js are Playwright specs, not Vitest tests.
+    exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"],
   },
 });
