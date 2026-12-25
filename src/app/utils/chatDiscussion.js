@@ -37,9 +37,9 @@ export function applyChatDiscussion(previous, discussion) {
       // CHAT-03: one player's leave preserves the other players' history.
       return previous;
     default:
-      // Unknown status: treat a non-empty payload as a snapshot only when it
-      // looks like one; otherwise leave history untouched.
-      return discussion.messages.length > 0 ? [...discussion.messages] : previous;
+      // RT-01: unknown status — never guess snapshot vs delta; leave the
+      // history untouched (parseBroadcast drops these before this runs).
+      return previous;
   }
 }
 

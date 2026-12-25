@@ -5,11 +5,13 @@ import AppNavbar from "../../components/AppNavbar";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
+import { parseBroadcast, ROOM_STATUSES } from "../../utils/stompContract";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
+import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import LoadingState from "../../components/LoadingState";
 import ErrorState from "../../components/ErrorState";
 import { DotsBoard } from "../../components/dots/DotsBoard";
@@ -28,6 +30,8 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [board, setBoard] = useState(null);
   const [loadError, setLoadError] = useState("");
   const hasLoadedRef = useRef(false);
+  // GAME-14: last authoritative room version seen in a broadcast.
+  const versionRef = useRef(null);
   const { user } = useAuth();
   const params = useParams();
   const { send, subscribe } = useStompConnection(game.wsPath, {
@@ -44,6 +48,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         senderId: currentUser.userId,
         message: position,
         status: "MESSAGE",
+        ...moveCommandFields(versionRef.current),
       });
     },
     [params.roomId, send],
@@ -95,6 +100,9 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   }, [loadRoomGame]);
 
   const applyBroadcast = (broadcast) => {
+    // GAME-14: adopt the authoritative version (also on rejections, which
+    // carry the current version as resync metadata).
+    versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
     applyGameDetails(broadcast.gameDetails);
 
     const currentUser = AuthenticationService.getCurrentUser();
@@ -133,13 +141,14 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const handleBroadcast = (payload) => {
     const currentUser = AuthenticationService.getCurrentUser();
-    let broadcast;
-    try {
-      broadcast = JSON.parse(payload.body);
-    } catch {
-      return; // Rejected / malformed payload: keep the current grid.
+    // RT-01: drop malformed, wrong-version or unknown-status payloads
+    // instead of applying them; keep the current grid.
+    const broadcast = parseBroadcast(payload, { statuses: ROOM_STATUSES });
+    if (!broadcast) {
+      return;
     }
     if (broadcast.gameDetails === null || broadcast.gameDetails === undefined) {
+      versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
       if (broadcast.senderId === currentUser.userId) {
         setDisableBoard(false);
       } else {

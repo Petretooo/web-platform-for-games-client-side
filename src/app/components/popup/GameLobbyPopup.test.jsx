@@ -80,7 +80,14 @@ describe("GameLobbyPopup", () => {
     await waitFor(() => expect(capturedBroadcastHandler).toBeDefined());
     act(() => {
       capturedBroadcastHandler({
-        body: JSON.stringify({ senderUsername: "bob", senderStatus: "JOIN" }),
+        body: JSON.stringify({
+          senderUsername: "bob",
+          senderStatus: "JOIN",
+          firstUserUsername: "alice",
+          firstUserStatus: "JOIN",
+          secondUserUsername: "bob",
+          secondUserStatus: "JOIN",
+        }),
       });
     });
     expect(await screen.findByText("bob - JOIN")).toBeInTheDocument();
@@ -93,8 +100,9 @@ describe("GameLobbyPopup", () => {
     expect(await screen.findByText("Could not join the room.")).toBeInTheDocument();
   });
 
-  test("Ready sends a READY lobby message and disables itself", async () => {
+  test("Ready sends a READY lobby message and waits for the server broadcast", async () => {
     renderLobby();
+    await waitFor(() => expect(capturedBroadcastHandler).toBeDefined());
 
     await userEvent.click(screen.getByRole("button", { name: "Ready" }));
 
@@ -102,6 +110,22 @@ describe("GameLobbyPopup", () => {
       expect.stringContaining("room-1"),
       expect.objectContaining({ senderUsername: "alice", senderStatus: "READY" }),
     );
+    // No optimistic readiness: the button stays enabled until the server
+    // rebuilds the lobby from the persisted room (GAME-13).
+    expect(screen.getByRole("button", { name: "Ready" })).not.toBeDisabled();
+
+    act(() => {
+      capturedBroadcastHandler({
+        body: JSON.stringify({
+          senderUsername: "alice",
+          senderStatus: "READY",
+          firstUserUsername: "alice",
+          firstUserStatus: "READY",
+          secondUserUsername: "bob",
+          secondUserStatus: "JOIN",
+        }),
+      });
+    });
     expect(screen.getByRole("button", { name: "Ready" })).toBeDisabled();
   });
 
@@ -111,7 +135,14 @@ describe("GameLobbyPopup", () => {
 
     act(() => {
       capturedBroadcastHandler({
-        body: JSON.stringify({ senderUsername: "bob", senderStatus: "READY" }),
+        body: JSON.stringify({
+          senderUsername: "bob",
+          senderStatus: "READY",
+          firstUserUsername: "alice",
+          firstUserStatus: "JOIN",
+          secondUserUsername: "bob",
+          secondUserStatus: "READY",
+        }),
       });
     });
 
@@ -126,10 +157,30 @@ describe("GameLobbyPopup", () => {
       await act(async () => {});
       act(() => {
         capturedBroadcastHandler({
-          body: JSON.stringify({ senderUsername: "bob", senderStatus: "READY" }),
+          body: JSON.stringify({
+            senderUsername: "bob",
+            senderStatus: "READY",
+            firstUserUsername: "alice",
+            firstUserStatus: "JOIN",
+            secondUserUsername: "bob",
+            secondUserStatus: "READY",
+          }),
         });
       });
       fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+      // The server confirms readiness only through its rebuilt broadcast.
+      act(() => {
+        capturedBroadcastHandler({
+          body: JSON.stringify({
+            senderUsername: "alice",
+            senderStatus: "READY",
+            firstUserUsername: "alice",
+            firstUserStatus: "READY",
+            secondUserUsername: "bob",
+            secondUserStatus: "READY",
+          }),
+        });
+      });
 
       expect(screen.getByText(/The game is about to start after 7 seconds/)).toBeInTheDocument();
       act(() => {

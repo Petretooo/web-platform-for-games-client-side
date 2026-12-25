@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import Board from "./Board";
@@ -6,11 +6,13 @@ import AppNavbar from "../../components/AppNavbar";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatRoom from "../../components/ChatRoom";
 import { useStompConnection } from "../../hooks/useStompConnection";
+import { parseBroadcast, ROOM_STATUSES } from "../../utils/stompContract";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
+import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import "../../css/games/tictactoe/tictactoeGame.css";
 
 const game = GAMES.tictactoe;
@@ -21,6 +23,8 @@ const TicTacToeMultiplayerGamePage = () => {
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPopup] = useState(false);
+  // GAME-14: last authoritative game version seen in a broadcast.
+  const versionRef = useRef(null);
 
   const { user } = useAuth();
   const params = useParams();
@@ -32,6 +36,9 @@ const TicTacToeMultiplayerGamePage = () => {
   });
 
   const applyBroadcast = (broadcast) => {
+    // GAME-14: adopt the authoritative version (also on rejections, which
+    // carry the current version as resync metadata).
+    versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
     // Never blank the board on a rejected / malformed payload.
     if (Array.isArray(broadcast.squares)) {
       setSquares(broadcast.squares);
@@ -68,13 +75,14 @@ const TicTacToeMultiplayerGamePage = () => {
 
   const handleBroadcast = (payload) => {
     const currentUser = AuthenticationService.getCurrentUser();
-    let broadcast;
-    try {
-      broadcast = JSON.parse(payload.body);
-    } catch {
-      return; // Rejected / malformed payload: keep the current board.
+    // RT-01: drop malformed, wrong-version or unknown-status payloads
+    // instead of applying them; keep the current board.
+    const broadcast = parseBroadcast(payload, { statuses: ROOM_STATUSES });
+    if (!broadcast) {
+      return;
     }
     if (broadcast.squares === null || broadcast.squares === undefined) {
+      versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
       if (broadcast.senderId === currentUser.userId) {
         setDisableBoard(false);
       } else {
@@ -94,6 +102,7 @@ const TicTacToeMultiplayerGamePage = () => {
       message: position,
       squares,
       status: "MESSAGE",
+      ...moveCommandFields(versionRef.current),
     });
   };
 

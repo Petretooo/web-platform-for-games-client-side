@@ -51,4 +51,61 @@ export function roomOccupancy(room) {
   };
 }
 
+/**
+ * The lobby slots of a server lobby broadcast (GAME-13): the relay rebuilds
+ * every broadcast from the persisted room, so the slot usernames/statuses are
+ * authoritative and the sender fields are only the event that triggered it.
+ *
+ * @param {object} broadcast the parsed lobby broadcast
+ * @returns {{username: string|null, status: string|null}[]} the first and second slots
+ */
+export function lobbySlots(broadcast) {
+  return [
+    {
+      username: broadcast?.firstUserUsername ?? null,
+      status: broadcast?.firstUserStatus ?? null,
+    },
+    {
+      username: broadcast?.secondUserUsername ?? null,
+      status: broadcast?.secondUserStatus ?? null,
+    },
+  ];
+}
+
+/**
+ * The lobby slot of one player in a server broadcast, matched by username.
+ *
+ * @param {object} broadcast the parsed lobby broadcast
+ * @param {string} username the player's username
+ * @returns {{username: string|null, status: string|null}|null} the player's slot, or null
+ */
+export function lobbySlotFor(broadcast, username) {
+  if (username == null) {
+    return null;
+  }
+  return (
+    lobbySlots(broadcast).find(
+      (slot) => slot.username != null && slot.username.toLowerCase() === username.toLowerCase(),
+    ) ?? null
+  );
+}
+
+/**
+ * The opponent's lobby slot in a server broadcast: the occupied slot that is
+ * not the given player's.
+ *
+ * @param {object} broadcast the parsed lobby broadcast
+ * @param {string} username the player's username
+ * @returns {{username: string|null, status: string|null}|null} the opponent's slot, or null
+ */
+export function lobbyOpponentFor(broadcast, username) {
+  return (
+    lobbySlots(broadcast).find(
+      (slot) =>
+        slot.username != null &&
+        (username == null || slot.username.toLowerCase() !== username.toLowerCase()),
+    ) ?? null
+  );
+}
+
 export default roomOccupancy;

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { errorMessage } from "../../services/apiError";
-import { playerId, playerUsername } from "../../utils/roomPlayers";
+import { lobbyOpponentFor, lobbySlotFor, playerId, playerUsername } from "../../utils/roomPlayers";
 import { useStompConnection } from "../../hooks/useStompConnection";
+import { parseBroadcast } from "../../utils/stompContract";
 import "../../css/components/popup.css";
 import { lobbyMessageDestination, lobbyTopicDestination } from "../../constants/websocket";
 import { multiplayerRoomRoute } from "../../constants/routes";
@@ -104,11 +105,24 @@ const GameLobbyPopup = ({
   };
 
   const handleBroadcast = (payload) => {
-    const broadcast = JSON.parse(payload.body);
+    // RT-01: drop malformed, wrong-version or unknown-status payloads
+    // instead of applying them; keep the current lobby state.
+    const broadcast = parseBroadcast(payload, { lobby: true });
+    if (!broadcast) {
+      return;
+    }
 
-    if (broadcast.senderUsername !== user.username) {
-      setOpponentName(broadcast.senderUsername);
-      setOpponentStatus(broadcast.senderStatus);
+    // GAME-13: derive lobby state from the server's persisted slot fields,
+    // never from the sender's claimed status. The broadcast is rebuilt from
+    // the room on the server, so a reconnect restores the same state.
+    const ownSlot = lobbySlotFor(broadcast, user.username);
+    if (ownSlot) {
+      setIsReady(ownSlot.status === "READY");
+    }
+    const opponentSlot = lobbyOpponentFor(broadcast, user.username);
+    if (opponentSlot) {
+      setOpponentName(opponentSlot.username);
+      setOpponentStatus(opponentSlot.status);
     }
   };
 
@@ -141,8 +155,9 @@ const GameLobbyPopup = ({
   };
 
   const markReady = () => {
+    // GAME-13: readiness is persisted server-side; only the broadcast that
+    // the server rebuilds from the room may mark this client ready.
     sendLobbyMessage("READY");
-    setIsReady(true);
   };
 
   return (

@@ -3,6 +3,7 @@ import AppNavbar from "../../components/AppNavbar";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import { useStompConnection } from "../../hooks/useStompConnection";
+import { parseBroadcast, ROOM_STATUSES } from "../../utils/stompContract";
 import { GAMES } from "../../config/games";
 import { gameMessageDestination, gameTopicDestination } from "../../constants/websocket";
 import "../../css/games/hangman/wrapperHangman.css";
@@ -20,6 +21,7 @@ import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome } from "../../utils/gameOutcome";
+import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/ChatPopup";
 import LoadingState from "../../components/LoadingState";
@@ -46,6 +48,8 @@ const HangmanMultiplayerGamePage = () => {
   const hasLoadedRef = useRef(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
+  // GAME-14: last authoritative room version seen in a broadcast.
+  const versionRef = useRef(null);
   const params = useParams();
   const { send, subscribe } = useStompConnection(hangmanConfig.wsPath, {
     onConnected: () => {
@@ -130,7 +134,9 @@ const HangmanMultiplayerGamePage = () => {
     const currentUser = AuthenticationService.getCurrentUser();
     try {
       await hangmanConfig.roomService.submitMove(params.roomId, currentUser.username, letter);
-      sendGuess(letter, currentUser);
+      // GAME-14: one moveId per guess, so a WS retry returns the stored
+      // outcome instead of re-checking the same letter.
+      sendGuess(letter, currentUser, moveCommandFields(versionRef.current));
       await refreshSnapshot();
     } catch {
       await refreshSnapshot();
@@ -141,6 +147,9 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const applyBroadcast = (broadcast) => {
+    // GAME-14: adopt the authoritative version (also on rejections, which
+    // carry the current version as resync metadata).
+    versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
     const currentUser = AuthenticationService.getCurrentUser();
 
     if (broadcast.userOutOfTriesId === currentUser.userId) {
@@ -166,11 +175,11 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const handleBroadcast = (payload) => {
-    let broadcast;
-    try {
-      broadcast = JSON.parse(payload.body);
-    } catch {
-      return; // Rejected / malformed payload: keep the current state.
+    // RT-01: drop malformed, wrong-version or unknown-status payloads
+    // instead of applying them; keep the current state.
+    const broadcast = parseBroadcast(payload, { statuses: ROOM_STATUSES });
+    if (!broadcast) {
+      return;
     }
     applyBroadcast(broadcast);
     // FE-06: a broadcast (including a remote player's guess) refreshes the
@@ -178,12 +187,13 @@ const HangmanMultiplayerGamePage = () => {
     refreshSnapshot();
   };
 
-  const sendGuess = (letter, currentUser) => {
+  const sendGuess = (letter, currentUser, commandFields) => {
     send(gameMessageDestination(hangmanConfig.key, params.roomId), {
       userId: currentUser.userId,
       senderName: currentUser.username,
       message: letter,
       status: "MESSAGE",
+      ...(commandFields ?? moveCommandFields(versionRef.current)),
     });
   };
 

@@ -88,12 +88,38 @@ test("FE-06: a guess applies via REST first, then sends the WS outcome check", a
 
   await waitFor(() => expect(mockSend).toHaveBeenCalled());
   expect(mockSubmitMove).toHaveBeenCalledWith("room-1", "alice", "A");
-  expect(mockSend).toHaveBeenCalledWith("/app/message/hangman/room-1", {
-    userId: "me",
-    senderName: "alice",
-    message: "A",
-    status: "MESSAGE",
-  });
+  // GAME-14: the WS outcome check carries a moveId and the last known version
+  // (null until a versioned broadcast arrives).
+  expect(mockSend).toHaveBeenCalledWith(
+    "/app/message/hangman/room-1",
+    expect.objectContaining({
+      userId: "me",
+      senderName: "alice",
+      message: "A",
+      status: "MESSAGE",
+      expectedVersion: null,
+    }),
+  );
+  const sentPayload = mockSend.mock.calls.at(-1)[1];
+  expect(typeof sentPayload.moveId).toBe("string");
+  expect(sentPayload.moveId.length).toBeGreaterThan(0);
+});
+
+test("GAME-14: a versioned broadcast becomes the expectedVersion of the next guess", async () => {
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  act(() => capturedOnConnected());
+  await screen.findByText("Number tries remaining: 5");
+
+  receive({ userOutOfTriesId: "someone-else", gameVersion: 6 });
+
+  fireEvent.click(screen.getByRole("button", { name: "A" }));
+
+  await waitFor(() =>
+    expect(mockSend).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ status: "MESSAGE", message: "A", expectedVersion: 6 }),
+    ),
+  );
 });
 
 test("FE-06: a double-click while a guess is in flight sends only one guess", async () => {

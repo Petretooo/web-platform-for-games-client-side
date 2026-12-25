@@ -3,10 +3,11 @@ import { useStompConnection } from "../hooks/useStompConnection";
 import "../css/components/chat.css";
 import { WS_PATHS, chatMessageDestination, chatTopicDestination } from "../constants/websocket";
 import { applyChatDiscussion } from "../utils/chatDiscussion";
+import { CHAT_MAX_MESSAGE_LENGTH, parseBroadcast, ROOM_STATUSES } from "../utils/stompContract";
 
 // Mirrors ChatServiceImpl.MAX_MESSAGE_LENGTH on the server (CHAT-05): the
 // limit is enforced here for feedback and again server-side as the authority.
-export const MAX_MESSAGE_LENGTH = 500;
+export const MAX_MESSAGE_LENGTH = CHAT_MAX_MESSAGE_LENGTH;
 
 /**
  * @param {{ username?: string, roomId?: string }} props
@@ -43,11 +44,11 @@ const ChatRoom = ({ username, roomId }) => {
   };
 
   const handleBroadcast = (payload) => {
-    let discussion;
-    try {
-      discussion = JSON.parse(payload.body);
-    } catch {
-      return; // Rejected / malformed payload: keep the current history.
+    // RT-01: drop malformed, wrong-version or unknown-status payloads
+    // instead of applying them; keep the current history.
+    const discussion = parseBroadcast(payload, { statuses: ROOM_STATUSES });
+    if (!discussion) {
+      return;
     }
     // JOIN replaces with the history snapshot, MESSAGE appends the delta,
     // LEAVE preserves the history (CHAT-03) — never overwrite history on a new message.

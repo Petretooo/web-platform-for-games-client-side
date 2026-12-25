@@ -1,4 +1,4 @@
-import { playerId, playerUsername, roomOccupancy } from "./roomPlayers";
+import { lobbyOpponentFor, lobbySlotFor, lobbySlots, playerId, playerUsername, roomOccupancy } from "./roomPlayers";
 
 describe("playerId", () => {
   it("returns string ids as-is and object ids from userId", () => {
@@ -52,5 +52,31 @@ describe("roomOccupancy", () => {
 
     expect(occupancy.isEmpty).toBe(true);
     expect(occupancy.isFull).toBe(false);
+  });
+});
+
+describe("lobby slots (GAME-13)", () => {
+  const broadcast = {
+    firstUserUsername: "alice",
+    firstUserStatus: "READY",
+    secondUserUsername: "bob",
+    secondUserStatus: "JOIN",
+  };
+
+  it("reads both slots from the server broadcast", () => {
+    expect(lobbySlots(broadcast)).toEqual([
+      { username: "alice", status: "READY" },
+      { username: "bob", status: "JOIN" },
+    ]);
+  });
+
+  it("finds a player's own slot case-insensitively", () => {
+    expect(lobbySlotFor(broadcast, "ALICE")).toEqual({ username: "alice", status: "READY" });
+    expect(lobbySlotFor(broadcast, "carol")).toBeNull();
+  });
+
+  it("finds the opponent slot", () => {
+    expect(lobbyOpponentFor(broadcast, "alice")).toEqual({ username: "bob", status: "JOIN" });
+    expect(lobbyOpponentFor({ firstUserUsername: "alice", firstUserStatus: "JOIN" }, "alice")).toBeNull();
   });
 });
