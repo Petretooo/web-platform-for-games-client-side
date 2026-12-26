@@ -51,6 +51,10 @@ export function useStompConnection(
     }
     unmountedRef.current = false;
     reconnectAttemptsRef.current = 0;
+    // Capture the subscription registries so the cleanup clears the exact
+    // maps this effect registered against (CI-04: exhaustive-deps).
+    const subscriptions = subscriptionsRef.current;
+    const activeSubscriptions = activeSubscriptionsRef.current;
     setStatus("connecting");
     // The token rides in the STOMP CONNECT frame, not the URL (SEC-09):
     // the backend validates it there and binds the principal to the
@@ -72,9 +76,9 @@ export function useStompConnection(
         setStatus("connected");
         // (Re)establish every registered subscription exactly once for
         // this connection; the library does not resubscribe on its own.
-        activeSubscriptionsRef.current.clear();
-        for (const [destination, handler] of subscriptionsRef.current) {
-          activeSubscriptionsRef.current.set(destination, client.subscribe(destination, handler));
+        activeSubscriptions.clear();
+        for (const [destination, handler] of subscriptions) {
+          activeSubscriptions.set(destination, client.subscribe(destination, handler));
         }
         if (onConnectedRef.current) {
           onConnectedRef.current();
@@ -84,7 +88,7 @@ export function useStompConnection(
         if (unmountedRef.current || clientRef.current !== client) {
           return;
         }
-        activeSubscriptionsRef.current.clear();
+        activeSubscriptions.clear();
         setStatus("connecting");
         reconnectAttemptsRef.current += 1;
         if (reconnectAttemptsRef.current > maxReconnectAttempts) {
@@ -142,8 +146,8 @@ export function useStompConnection(
       if (clientRef.current === client) {
         clientRef.current = null;
       }
-      subscriptionsRef.current.clear();
-      activeSubscriptionsRef.current.clear();
+      subscriptions.clear();
+      activeSubscriptions.clear();
       setStatus("disconnected");
     };
   }, [wsPath, maxReconnectAttempts]);
