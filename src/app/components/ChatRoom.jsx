@@ -56,8 +56,7 @@ const ChatRoom = ({ username, roomId }) => {
   };
 
   const trimmedDraft = draft.trim();
-  const canSend =
-    connected && trimmedDraft.length > 0 && trimmedDraft.length <= MAX_MESSAGE_LENGTH;
+  const canSend = connected && trimmedDraft.length > 0 && trimmedDraft.length <= MAX_MESSAGE_LENGTH;
 
   const sendMessage = () => {
     if (!canSend) {
@@ -91,7 +90,9 @@ const ChatRoom = ({ username, roomId }) => {
                     className={`message ${chat.senderName === username && "self"}`}
                     // CHAT-04: stable server id as the key; fall back to the
                     // composite only for messages that arrived without one.
-                    key={chat.id ?? `${chat.senderName}-${chat.date || ""}-${chat.message}-${index}`}
+                    key={
+                      chat.id ?? `${chat.senderName}-${chat.date || ""}-${chat.message}-${index}`
+                    }
                   >
                     {chat.senderName !== username ? (
                       <div className="message-other-user">
@@ -129,12 +130,7 @@ const ChatRoom = ({ username, roomId }) => {
                 {draft.length}/{MAX_MESSAGE_LENGTH}
               </span>
             )}
-            <button
-              type="button"
-              className="send-button"
-              onClick={sendMessage}
-              disabled={!canSend}
-            >
+            <button type="button" className="send-button" onClick={sendMessage} disabled={!canSend}>
               send
             </button>
           </div>

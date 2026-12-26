@@ -12,8 +12,16 @@ vi.mock("react-router-dom", () => ({
   Link: ({ to, children }) => <a href={to}>{children}</a>,
 }));
 
-vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
-vi.mock("../../components/ChatRoom", () => ({ default: function MockChatRoom() { return <div data-testid="chat" />; } }));
+vi.mock("../../components/AppNavbar", () => ({
+  default: function MockAppNavbar() {
+    return <div data-testid="navbar" />;
+  },
+}));
+vi.mock("../../components/ChatRoom", () => ({
+  default: function MockChatRoom() {
+    return <div data-testid="chat" />;
+  },
+}));
 vi.mock("./Board", () => ({
   default: function MockBoard({ squares, onClick }) {
     return (
@@ -81,10 +89,19 @@ beforeEach(() => {
 });
 
 test("FE-02: a win shows exactly one outcome popup (won)", () => {
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
 
-  receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me", winnerId: "me", loserId: "opponent" });
+  receive({
+    squares: ["X", null, null, null, null, null, null, null, null],
+    senderId: "me",
+    winnerId: "me",
+    loserId: "opponent",
+  });
 
   expect(screen.getByText("You won!")).toBeInTheDocument();
   expect(screen.queryByText("You lose!")).not.toBeInTheDocument();
@@ -92,10 +109,18 @@ test("FE-02: a win shows exactly one outcome popup (won)", () => {
 });
 
 test("FE-02: a draw shows exactly one outcome popup (draw)", () => {
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
 
-  receive({ squares: ["X", "O", "X", "X", "O", "O", "O", "X", "X"], senderId: "opponent", isDraw: true });
+  receive({
+    squares: ["X", "O", "X", "X", "O", "O", "O", "X", "X"],
+    senderId: "opponent",
+    isDraw: true,
+  });
 
   expect(screen.getByText("The game is draw!")).toBeInTheDocument();
   expect(screen.queryByText("You won!")).not.toBeInTheDocument();
@@ -103,10 +128,18 @@ test("FE-02: a draw shows exactly one outcome popup (draw)", () => {
 });
 
 test("FE-02: a rejected move (tryAgain) shows no popup and keeps the board", () => {
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
 
-  receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me", tryAgain: true });
+  receive({
+    squares: ["X", null, null, null, null, null, null, null, null],
+    senderId: "me",
+    tryAgain: true,
+  });
 
   expect(screen.queryByText("You won!")).not.toBeInTheDocument();
   expect(screen.queryByText("You lose!")).not.toBeInTheDocument();
@@ -117,7 +150,11 @@ test("FE-02: a rejected move (tryAgain) shows no popup and keeps the board", () 
 test("RT-03: connecting restores the authoritative board from a snapshot", async () => {
   mockGetRoomGame.mockResolvedValue({ board: "X........", gameVersion: 3, winnerUsername: null });
   mockGetRoomById.mockResolvedValue({ firstUser: "me", secondUser: "opponent" });
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
 
   act(() => capturedOnConnected());
 
@@ -128,7 +165,11 @@ test("RT-03: connecting restores the authoritative board from a snapshot", async
 test("RT-03: a stale broadcast does not roll the board backward", async () => {
   mockGetRoomGame.mockResolvedValue({ board: "X........", gameVersion: 3, winnerUsername: null });
   mockGetRoomById.mockResolvedValue({ firstUser: "me", secondUser: "opponent" });
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText(/"X",null,null/);
 
@@ -151,9 +192,16 @@ test("RT-03: a stale broadcast does not roll the board backward", async () => {
 test("RT-03: a move is blocked while a resync snapshot is in flight", async () => {
   let resolveSnapshot;
   mockGetRoomGame.mockImplementation(
-    () => new Promise((resolve) => { resolveSnapshot = resolve; }),
+    () =>
+      new Promise((resolve) => {
+        resolveSnapshot = resolve;
+      }),
   );
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
 
   fireEvent.click(screen.getByRole("button", { name: "square-0" }));
@@ -169,7 +217,11 @@ test("RT-03: a move is blocked while a resync snapshot is in flight", async () =
 });
 
 test("FE-02: malformed payloads never blank the board", () => {
-  render(<AuthProvider><TicTacToeMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <TicTacToeMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
 
   receive({ squares: ["X", null, null, null, null, null, null, null, null], senderId: "me" });

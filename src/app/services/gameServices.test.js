@@ -59,9 +59,7 @@ describe("createGameRoomService", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/api/v1/tictactoe/rooms/9/game");
 
     await service.getRoomGame(9, "alice");
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/api/v1/tictactoe/rooms/9/players/alice/game",
-    );
+    expect(apiClient.get).toHaveBeenCalledWith("/api/v1/tictactoe/rooms/9/players/alice/game");
   });
 
   it("only exposes the Hangman extras when requested", async () => {
@@ -77,20 +75,15 @@ describe("createGameRoomService", () => {
     });
 
     await expect(hangman.getUsedLetters(3, "alice")).resolves.toEqual(["a", "b"]);
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/api/v1/hangman/rooms/3/players/alice/moves",
-    );
+    expect(apiClient.get).toHaveBeenCalledWith("/api/v1/hangman/rooms/3/players/alice/moves");
 
     await hangman.submitMove(3, "alice", "x");
-    expect(apiClient.post).toHaveBeenCalledWith(
-      "/api/v1/hangman/rooms/3/players/alice/moves",
-      { letter: "x" },
-    );
+    expect(apiClient.post).toHaveBeenCalledWith("/api/v1/hangman/rooms/3/players/alice/moves", {
+      letter: "x",
+    });
 
     await hangman.getAlphabet(3, "alice");
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/api/v1/hangman/rooms/3/players/alice/alphabet",
-    );
+    expect(apiClient.get).toHaveBeenCalledWith("/api/v1/hangman/rooms/3/players/alice/alphabet");
   });
 
   it("propagates failures instead of swallowing them", async () => {

@@ -91,10 +91,7 @@ test("AuthRoute blocks non-admins from admin routes (SEC-12)", async () => {
     <AuthProvider>
       <MemoryRouter initialEntries={["/admin"]}>
         <Routes>
-          <Route
-            path="/admin"
-            element={<AuthRoute element={<div>Admin</div>} admin />}
-          />
+          <Route path="/admin" element={<AuthRoute element={<div>Admin</div>} admin />} />
           <Route path="/" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>

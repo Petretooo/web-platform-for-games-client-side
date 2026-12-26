@@ -7,16 +7,13 @@ const renderPopup = (props) =>
   render(
     <MemoryRouter>
       <ResultPopup {...props} />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 test("shows the won title and links back to the given home path", () => {
   renderPopup({ result: "won", show: true, homePath: "/tictactoe" });
   expect(screen.getByText("You won!")).toBeInTheDocument();
-  expect(screen.getByText("Back to menu")).toHaveAttribute(
-    "href",
-    "/tictactoe"
-  );
+  expect(screen.getByText("Back to menu")).toHaveAttribute("href", "/tictactoe");
 });
 
 test("shows the revealed word only when one is provided", () => {

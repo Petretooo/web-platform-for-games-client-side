@@ -59,21 +59,21 @@ const MultiplayerRoomPage = ({ game }) => {
           <Row className="rowRooms">
             {gameRooms &&
               gameRooms.map((room) => (
-              <button
-                type="button"
-                className="room-card"
-                key={room.gameRoomId}
-                onClick={() => selectRoom(room)}
-              >
-                <h6 className="gameRoomTitle">{room.gameRoomName}</h6>
-                <img
-                  className="room"
-                  src={game.image}
-                  height="100%"
-                  width="100%"
-                  alt={game.alt}
-                />
-              </button>
+                <button
+                  type="button"
+                  className="room-card"
+                  key={room.gameRoomId}
+                  onClick={() => selectRoom(room)}
+                >
+                  <h6 className="gameRoomTitle">{room.gameRoomName}</h6>
+                  <img
+                    className="room"
+                    src={game.image}
+                    height="100%"
+                    width="100%"
+                    alt={game.alt}
+                  />
+                </button>
               ))}
           </Row>
         )}

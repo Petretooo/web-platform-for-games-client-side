@@ -18,9 +18,21 @@ vi.mock("react-router-dom", () => ({
   useParams: () => ({ roomId: "room-1" }),
 }));
 
-vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
-vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
-vi.mock("../../components/popup/ChatPopup", () => ({ default: function MockChatPopup() { return null; } }));
+vi.mock("../../components/AppNavbar", () => ({
+  default: function MockAppNavbar() {
+    return <div data-testid="navbar" />;
+  },
+}));
+vi.mock("../../components/popup/ResultPopup", () => ({
+  default: function MockResultPopup() {
+    return null;
+  },
+}));
+vi.mock("../../components/popup/ChatPopup", () => ({
+  default: function MockChatPopup() {
+    return null;
+  },
+}));
 vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
   default: { getGameStats: () => Promise.resolve({ gameResult: "ONGOING" }) },
@@ -84,7 +96,11 @@ beforeEach(() => {
 });
 
 test("FE-06: a guess applies via REST first, then sends the WS outcome check", async () => {
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -110,7 +126,11 @@ test("FE-06: a guess applies via REST first, then sends the WS outcome check", a
 });
 
 test("GAME-14: a versioned broadcast becomes the expectedVersion of the next guess", async () => {
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -131,10 +151,17 @@ test("GAME-14: a versioned broadcast becomes the expectedVersion of the next gue
 
 test("FE-06: a double-click while a guess is in flight sends only one guess", async () => {
   let resolveUpdate;
-  mockSubmitMove.mockImplementation(() => new Promise((resolve) => {
-    resolveUpdate = resolve;
-  }));
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  mockSubmitMove.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+  );
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -162,7 +189,11 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
 
 test("RT-03: connecting restores the authoritative snapshot", async () => {
   mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(3));
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   await screen.findByText("Number tries remaining: 5");
 
   act(() => capturedOnConnected());
@@ -172,7 +203,11 @@ test("RT-03: connecting restores the authoritative snapshot", async () => {
 });
 
 test("RT-03: a stale broadcast does not roll the UI backward", async () => {
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 
@@ -195,12 +230,19 @@ test("RT-03: a stale broadcast does not roll the UI backward", async () => {
 });
 
 test("RT-03: a guess is blocked while a resync snapshot is in flight", async () => {
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   await screen.findByText("Number tries remaining: 5");
 
   let resolveSnapshot;
   mockGetRoomGame.mockImplementation(
-    () => new Promise((resolve) => { resolveSnapshot = resolve; }),
+    () =>
+      new Promise((resolve) => {
+        resolveSnapshot = resolve;
+      }),
   );
   act(() => capturedOnConnected());
 
@@ -215,9 +257,19 @@ test("RT-03: a guess is blocked while a resync snapshot is in flight", async () 
 
 test("FE-06: a WS broadcast refreshes the canonical snapshot", async () => {
   // Mount load, RT-03 connect resync, then the broadcast-triggered refresh.
-  mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(4));
-  mockGetUsedLetters.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce(["B"]);
-  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  mockGetRoomGame
+    .mockResolvedValueOnce(game(5))
+    .mockResolvedValueOnce(game(5))
+    .mockResolvedValueOnce(game(4));
+  mockGetUsedLetters
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce(["B"]);
+  render(
+    <AuthProvider>
+      <HangmanMultiplayerGamePage />
+    </AuthProvider>,
+  );
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");
 

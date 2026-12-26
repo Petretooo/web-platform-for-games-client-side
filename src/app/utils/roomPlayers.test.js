@@ -1,4 +1,11 @@
-import { lobbyOpponentFor, lobbySlotFor, lobbySlots, playerId, playerUsername, roomOccupancy } from "./roomPlayers";
+import {
+  lobbyOpponentFor,
+  lobbySlotFor,
+  lobbySlots,
+  playerId,
+  playerUsername,
+  roomOccupancy,
+} from "./roomPlayers";
 
 describe("playerId", () => {
   it("returns string ids as-is and object ids from userId", () => {
@@ -77,6 +84,8 @@ describe("lobby slots (GAME-13)", () => {
 
   it("finds the opponent slot", () => {
     expect(lobbyOpponentFor(broadcast, "alice")).toEqual({ username: "bob", status: "JOIN" });
-    expect(lobbyOpponentFor({ firstUserUsername: "alice", firstUserStatus: "JOIN" }, "alice")).toBeNull();
+    expect(
+      lobbyOpponentFor({ firstUserUsername: "alice", firstUserStatus: "JOIN" }, "alice"),
+    ).toBeNull();
   });
 });

@@ -7,7 +7,9 @@ h1 {
 .board {
   background: #dde1e7;
   margin-top: 95px;
-  box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    inset -5px -5px 9px rgb(255 255 255 / 45%),
+    inset 5px 5px 9px rgb(94 104 121 / 30%);
   border-radius: 20px;
   width: 400px;
   height: 400px;
@@ -20,7 +22,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -32,7 +36,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -45,7 +51,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -54,7 +62,6 @@ h1 {
 
 .X {
   color: red;
-  
 }
 .O {
   color: green;

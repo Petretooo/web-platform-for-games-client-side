@@ -67,7 +67,13 @@ describe("buildDotsBoard", () => {
     const board = buildDotsBoard(payloadFor(7), { x: 0, y: 0 });
     const last = board.cells[48];
 
-    expect(last).toMatchObject({ row: 6, col: 6, box: null, horizontalEdge: null, verticalEdge: null });
+    expect(last).toMatchObject({
+      row: 6,
+      col: 6,
+      box: null,
+      horizontalEdge: null,
+      verticalEdge: null,
+    });
     expect(last.dot.index).toBe(48);
   });
 
@@ -80,7 +86,10 @@ describe("buildDotsBoard", () => {
   });
 
   test("dotsBoardOrigin centers the board horizontally", () => {
-    expect(dotsBoardOrigin(7, 1000)).toEqual({ x: 500 - (7 * CELL_OFFSET) / 2, y: CELL_OFFSET * 2.5 });
+    expect(dotsBoardOrigin(7, 1000)).toEqual({
+      x: 500 - (7 * CELL_OFFSET) / 2,
+      y: CELL_OFFSET * 2.5,
+    });
   });
 
   test("malformed payloads return null", () => {

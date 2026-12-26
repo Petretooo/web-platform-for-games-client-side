@@ -50,7 +50,11 @@ export function parseBroadcast(payload, { statuses = null, lobby = false } = {})
   if (statuses && broadcast.status !== undefined && !statuses.includes(broadcast.status)) {
     return null;
   }
-  if (lobby && broadcast.senderStatus !== undefined && !LOBBY_STATUSES.includes(broadcast.senderStatus)) {
+  if (
+    lobby &&
+    broadcast.senderStatus !== undefined &&
+    !LOBBY_STATUSES.includes(broadcast.senderStatus)
+  ) {
     return null;
   }
   // GAME-13: the authoritative slot statuses in a lobby broadcast must also

@@ -38,9 +38,7 @@ beforeEach(() => {
 describe("StatsPage", () => {
   test("shows loading, then the chart once stats arrive", async () => {
     let resolveStats;
-    StatsService.getAllStats.mockReturnValue(
-      new Promise((resolve) => (resolveStats = resolve)),
-    );
+    StatsService.getAllStats.mockReturnValue(new Promise((resolve) => (resolveStats = resolve)));
     renderPage();
 
     expect(screen.getByText("Loading game statistics…")).toBeInTheDocument();
@@ -62,9 +60,7 @@ describe("StatsPage", () => {
   });
 
   test("retry reloads the stats after a failure", async () => {
-    StatsService.getAllStats
-      .mockRejectedValueOnce({})
-      .mockResolvedValueOnce(STATS);
+    StatsService.getAllStats.mockRejectedValueOnce({}).mockResolvedValueOnce(STATS);
     renderPage();
 
     await userEvent.click(await screen.findByRole("button", { name: /try again/i }));

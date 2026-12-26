@@ -1,0 +1,16 @@
+{
+  // CI-02: the app is JavaScript; the only TypeScript in the repo is the
+  // generated API types (src/app/api-types/, produced by
+  // `npm run generate:api-types`). Typecheck exactly those files so a
+  // malformed generation fails CI instead of shipping silently.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/app/api-types/**/*.ts"]
+}

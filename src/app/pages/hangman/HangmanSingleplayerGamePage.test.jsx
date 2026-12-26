@@ -12,8 +12,16 @@ vi.mock("react-router-dom", () => ({
   useParams: () => ({ gameId: "42" }),
 }));
 
-vi.mock("../../components/AppNavbar", () => ({ default: function MockAppNavbar() { return <div data-testid="navbar" />; } }));
-vi.mock("../../components/popup/ResultPopup", () => ({ default: function MockResultPopup() { return null; } }));
+vi.mock("../../components/AppNavbar", () => ({
+  default: function MockAppNavbar() {
+    return <div data-testid="navbar" />;
+  },
+}));
+vi.mock("../../components/popup/ResultPopup", () => ({
+  default: function MockResultPopup() {
+    return null;
+  },
+}));
 vi.mock("../../services/GameStatsService", () => ({
   __esModule: true,
   default: { getGameStats: () => Promise.resolve({ gameResult: "ONGOING" }) },
@@ -57,9 +65,12 @@ test("FE-06: initial snapshot shows game, alphabet and used letters together", a
 
 test("FE-06: a double-click while a guess is in flight sends only one guess", async () => {
   let resolveUpdate;
-  mockSubmitMove.mockImplementation(() => new Promise((resolve) => {
-    resolveUpdate = resolve;
-  }));
+  mockSubmitMove.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+  );
   render(<HangmanSingleplayerGamePage />);
   await screen.findByText("Number tries remaining: 5");
 
@@ -78,9 +89,7 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
 });
 
 test("FE-06: after a guess the display is refreshed from the canonical snapshot", async () => {
-  mockGetGameById
-    .mockResolvedValueOnce(game(5))
-    .mockResolvedValueOnce(game(4));
+  mockGetGameById.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(4));
   mockGetUsedLetters.mockResolvedValueOnce([]).mockResolvedValueOnce(["A"]);
   render(<HangmanSingleplayerGamePage />);
   await screen.findByText("Number tries remaining: 5");

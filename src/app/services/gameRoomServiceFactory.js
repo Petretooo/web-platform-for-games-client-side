@@ -37,11 +37,15 @@ export function createGameRoomService(basePath, { hangmanExtras = false } = {}) 
     },
 
     joinRoom(gameRoomId, userId) {
-      return apiClient.post(`${basePath}/${gameRoomId}/players`, { userId }).then(({ data }) => data);
+      return apiClient
+        .post(`${basePath}/${gameRoomId}/players`, { userId })
+        .then(({ data }) => data);
     },
 
     leaveRoom(gameRoomId, userId) {
-      return apiClient.delete(`${basePath}/${gameRoomId}/players/${userId}`).then(({ data }) => data);
+      return apiClient
+        .delete(`${basePath}/${gameRoomId}/players/${userId}`)
+        .then(({ data }) => data);
     },
   };
 

@@ -130,12 +130,8 @@ const SignUpPage = () => {
               <button type="submit" className="sign-up" disabled={isSubmitting}>
                 {isSubmitting ? "Creating…" : "Create"}
               </button>
-              {!isValidForm && (
-                <Alert variant="danger">Please check the inputs again!</Alert>
-              )}
-              {message && (
-                <Alert variant={successful ? "success" : "danger"}>{message}</Alert>
-              )}
+              {!isValidForm && <Alert variant="danger">Please check the inputs again!</Alert>}
+              {message && <Alert variant={successful ? "success" : "danger"}>{message}</Alert>}
             </Form>
           </Col>
         </Row>

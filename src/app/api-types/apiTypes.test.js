@@ -33,14 +33,10 @@ describe("generated API types", () => {
     expect(readType("hangman-service")).toContain('"/api/v1/hangman/words"');
     expect(readType("hangman-service")).toContain('"/api/v1/hangman/rankings"');
     expect(readType("tictactoe-service")).toContain('"/api/v1/tictactoe/rooms"');
-    expect(readType("dots-and-boxes-service")).toContain(
-      '"/api/v1/dots-and-boxes/rooms"',
-    );
+    expect(readType("dots-and-boxes-service")).toContain('"/api/v1/dots-and-boxes/rooms"');
   });
 
   it("covers the public statistics surface", () => {
-    expect(readType("data-aggregation-service")).toContain(
-      '"/api/v1/statistics"',
-    );
+    expect(readType("data-aggregation-service")).toContain('"/api/v1/statistics"');
   });
 });

@@ -43,9 +43,7 @@ describe("normalizeApiError", () => {
 
   it("errorMessage falls back when the error carries no message", () => {
     expect(errorMessage(null, "Fallback text")).toBe("Fallback text");
-    expect(errorMessage(new Error(""))).toBe(
-      "Something went wrong. Please try again.",
-    );
+    expect(errorMessage(new Error(""))).toBe("Something went wrong. Please try again.");
   });
 
   it("falls back to the axios message when the body has no text", () => {
@@ -54,8 +52,6 @@ describe("normalizeApiError", () => {
       message: "Request failed with status code 500",
     };
 
-    expect(normalizeApiError(error).message).toBe(
-      "Request failed with status code 500",
-    );
+    expect(normalizeApiError(error).message).toBe("Request failed with status code 500");
   });
 });

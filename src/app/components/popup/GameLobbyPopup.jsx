@@ -64,8 +64,7 @@ const GameLobbyPopup = ({
         // The join response is the authoritative room: seed the opponent
         // from it instead of waiting for the first lobby broadcast
         // (FE-05). Broadcasts still update the name/status afterwards.
-        const opponent =
-          playerId(res.firstUser) === user.userId ? res.secondUser : res.firstUser;
+        const opponent = playerId(res.firstUser) === user.userId ? res.secondUser : res.firstUser;
         const opponentName = playerUsername(opponent);
         if (opponentName) {
           setOpponentName(opponentName);
@@ -173,11 +172,7 @@ const GameLobbyPopup = ({
             </Alert>
           )}
           {user.username}
-          <button
-            className="pop-up-buttons lobby"
-            onClick={markReady}
-            disabled={isReady}
-          >
+          <button className="pop-up-buttons lobby" onClick={markReady} disabled={isReady}>
             Ready
           </button>
           {opponentName && opponentStatus && (

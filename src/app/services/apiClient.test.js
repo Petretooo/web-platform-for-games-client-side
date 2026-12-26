@@ -8,10 +8,10 @@ const interceptors = { request: null, response: null };
 vi.mock("axios", () => ({
   default: {
     create: vi.fn(() => ({
-    interceptors: {
-      request: { use: vi.fn((fn) => (interceptors.request = fn)) },
-      response: { use: vi.fn((onOk, onErr) => (interceptors.response = { onOk, onErr })) },
-    },
+      interceptors: {
+        request: { use: vi.fn((fn) => (interceptors.request = fn)) },
+        response: { use: vi.fn((onOk, onErr) => (interceptors.response = { onOk, onErr })) },
+      },
     })),
   },
 }));

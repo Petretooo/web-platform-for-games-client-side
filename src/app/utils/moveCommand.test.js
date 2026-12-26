@@ -1,4 +1,9 @@
-import { isStaleBroadcast, moveCommandFields, newMoveId, versionFromBroadcast } from "./moveCommand";
+import {
+  isStaleBroadcast,
+  moveCommandFields,
+  newMoveId,
+  versionFromBroadcast,
+} from "./moveCommand";
 
 describe("moveCommand (GAME-14)", () => {
   test("newMoveId generates unique ids", () => {

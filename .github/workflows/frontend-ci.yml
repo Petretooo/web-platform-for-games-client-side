@@ -19,8 +19,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      # CI-02: formatting, generated-type and dependency gates. The audit
+      # fails on high/critical advisories; triage (fix or document) is
+      # required before merging, not a silent skip.
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run audit
+      - run: npm run test:ci
       - run: npm run build
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+          retention-days: 14
 
   e2e:
     # QA-06: Playwright end-to-end coverage against a disposable full

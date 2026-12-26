@@ -1,51 +1,58 @@
 .sign-up {
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }
 
 input#username {
-    margin-left: 20px;
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+  margin-left: 20px;
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    inset -5px -5px 9px rgb(255 255 255 / 45%),
+    inset 5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }
 
 input#password {
-    margin-left: 20px;
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+  margin-left: 20px;
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    inset -5px -5px 9px rgb(255 255 255 / 45%),
+    inset 5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }
 
 input#email {
-    margin-left: 20px;
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+  margin-left: 20px;
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    inset -5px -5px 9px rgb(255 255 255 / 45%),
+    inset 5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }
-

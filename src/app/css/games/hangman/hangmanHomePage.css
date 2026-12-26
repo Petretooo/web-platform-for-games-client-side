@@ -2,33 +2,37 @@
    align-items: center keeps buttons as small pills instead of stretching
    them to the full container width (the old <form class="html"> table
    wrapper used to shrink-wrap the container). */
-.cover-container{
-    max-width: 42em;
-    margin: 0 auto;
-    text-align: center;
-    align-items: center;
+.cover-container {
+  max-width: 42em;
+  margin: 0 auto;
+  text-align: center;
+  align-items: center;
 }
 
-#buttonGame{
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+#buttonGame {
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }
 
-.buttonHangman{
-    margin-bottom: 30px;
-    border-radius: 25px;
-    box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
-    border: none;
-    outline: none;
-    background: none;
-    font-size: 18px;
-    color: #555;
-    padding: 10px 10px 10px 10px;
+.buttonHangman {
+  margin-bottom: 30px;
+  border-radius: 25px;
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 18px;
+  color: #555;
+  padding: 10px 10px 10px 10px;
 }

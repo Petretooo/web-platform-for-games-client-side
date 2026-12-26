@@ -62,7 +62,7 @@ export const versionFromBroadcast = (broadcast, currentVersion) =>
 export const isStaleBroadcast = (broadcast, currentVersion) =>
   Boolean(
     broadcast &&
-      Number.isInteger(broadcast.gameVersion) &&
-      Number.isInteger(currentVersion) &&
-      broadcast.gameVersion < currentVersion,
+    Number.isInteger(broadcast.gameVersion) &&
+    Number.isInteger(currentVersion) &&
+    broadcast.gameVersion < currentVersion,
   );

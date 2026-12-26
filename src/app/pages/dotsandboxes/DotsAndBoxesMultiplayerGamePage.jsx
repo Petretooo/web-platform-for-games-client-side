@@ -202,20 +202,20 @@ const DotsAndBoxesMultiplayerGamePage = () => {
       ) : (
         user.username && (
           <Container>
-          <Row>
-            <Col>
-              {board && (
-                <DotsBoard
-                  board={board}
-                  disabled={disableBoard}
-                  onEdgeSelect={handleEdgeSelect}
-                />
-              )}
-            </Col>
-            <Col>
-              <ChatRoom username={user.username} roomId={params.roomId} />
-            </Col>
-          </Row>
+            <Row>
+              <Col>
+                {board && (
+                  <DotsBoard
+                    board={board}
+                    disabled={disableBoard}
+                    onEdgeSelect={handleEdgeSelect}
+                  />
+                )}
+              </Col>
+              <Col>
+                <ChatRoom username={user.username} roomId={params.roomId} />
+              </Col>
+            </Row>
           </Container>
         )
       )}

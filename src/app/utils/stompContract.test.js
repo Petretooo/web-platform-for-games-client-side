@@ -42,7 +42,8 @@ const fixtures = JSON.parse(
   ),
 );
 
-const concrete = (destination) => destination.replace("{gameRoomId}", "room-1").replace("{roomId}", "room-1");
+const concrete = (destination) =>
+  destination.replace("{gameRoomId}", "room-1").replace("{roomId}", "room-1");
 
 test("fixtures match the shared contract constants", () => {
   expect(fixtures.protocolVersion).toBe(STOMP_PROTOCOL_VERSION);
@@ -75,26 +76,37 @@ test("fixtures match the destination helpers and endpoints", () => {
 test("fixture payloads parse as supported broadcasts", () => {
   for (const service of Object.values(fixtures.services)) {
     for (const payload of Object.values(service.inbound)) {
-      expect(parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES })).not.toBeNull();
+      expect(
+        parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES }),
+      ).not.toBeNull();
     }
     for (const payload of Object.values(service.broadcast)) {
-      expect(parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES })).not.toBeNull();
+      expect(
+        parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES }),
+      ).not.toBeNull();
     }
   }
   // Lobby fixtures carry senderStatus, not status.
   expect(
-    parseBroadcast({ body: JSON.stringify(fixtures.services.hangman.inbound.lobby) }, { lobby: true }),
+    parseBroadcast(
+      { body: JSON.stringify(fixtures.services.hangman.inbound.lobby) },
+      { lobby: true },
+    ),
   ).not.toBeNull();
 });
 
 test("unknown event types are dropped safely", () => {
   const frame = (body) => ({ body: JSON.stringify(body) });
   // Unknown room status.
-  expect(parseBroadcast(frame({ status: "TELEPORT", message: "a" }), { statuses: ROOM_STATUSES })).toBeNull();
+  expect(
+    parseBroadcast(frame({ status: "TELEPORT", message: "a" }), { statuses: ROOM_STATUSES }),
+  ).toBeNull();
   // Unknown lobby status.
   expect(parseBroadcast(frame({ senderStatus: "SPECTATE" }), { lobby: true })).toBeNull();
   // Unsupported protocol version.
-  expect(parseBroadcast(frame({ version: 2, status: "MESSAGE" }), { statuses: ROOM_STATUSES })).toBeNull();
+  expect(
+    parseBroadcast(frame({ version: 2, status: "MESSAGE" }), { statuses: ROOM_STATUSES }),
+  ).toBeNull();
   // Malformed / non-object payloads.
   expect(parseBroadcast({ body: "{not json" }, { statuses: ROOM_STATUSES })).toBeNull();
   expect(parseBroadcast({ body: "null" }, { statuses: ROOM_STATUSES })).toBeNull();
@@ -111,9 +123,13 @@ test("unknown fields and version 1 payloads are accepted", () => {
     status: "MESSAGE",
     message: "a",
   };
-  expect(parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES })).toEqual(payload);
+  expect(parseBroadcast({ body: JSON.stringify(payload) }, { statuses: ROOM_STATUSES })).toEqual(
+    payload,
+  );
   // Payloads without a version field are version 1.
-  expect(parseBroadcast({ body: JSON.stringify({ status: "MESSAGE" }) }, { statuses: ROOM_STATUSES })).toEqual({
+  expect(
+    parseBroadcast({ body: JSON.stringify({ status: "MESSAGE" }) }, { statuses: ROOM_STATUSES }),
+  ).toEqual({
     status: "MESSAGE",
   });
 });

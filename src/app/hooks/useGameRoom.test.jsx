@@ -29,9 +29,7 @@ test("loads the authoritative room list on mount", async () => {
   const { result } = renderHook(() => useGameRoom(game), { wrapper });
 
   await waitFor(() => expect(result.current.isLoadingRooms).toBe(false));
-  expect(result.current.gameRooms).toEqual([
-    { gameRoomId: "room-1", gameRoomName: "Stale" },
-  ]);
+  expect(result.current.gameRooms).toEqual([{ gameRoomId: "room-1", gameRoomName: "Stale" }]);
   expect(result.current.roomsError).toBe("");
 });
 

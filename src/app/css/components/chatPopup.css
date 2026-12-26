@@ -1,39 +1,39 @@
 .chatRoomPopup {
-    position: relative;
-    bottom: 116px;
-    background: #dde1e7;
-    margin-top: 100px;
-    padding: 10px;
-    border-radius: 40px;
+  position: relative;
+  bottom: 116px;
+  background: #dde1e7;
+  margin-top: 100px;
+  padding: 10px;
+  border-radius: 40px;
 }
 
 .modal-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 600px;
-    pointer-events: auto;
-    background-color: #fff;
-    background-clip: padding-box;
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 0.3rem;
-    outline: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  pointer-events: auto;
+  background-color: #fff;
+  background-clip: padding-box;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 0.3rem;
+  outline: 0;
 }
 
 .chatRoomPopup .chat-box {
-    position: relative;
-    bottom: 131px;
+  position: relative;
+  bottom: 131px;
 }
 
 .modal-body-chat-popup.modal-body {
-    height: 460px;
-    background: #dde1e7;
+  height: 460px;
+  background: #dde1e7;
 }
 
 .modal-header-chat-popup {
-    background: #dde1e7;
+  background: #dde1e7;
 }
 
 .chatRoomPopup .container {
-    height: 200px;
+  height: 200px;
 }

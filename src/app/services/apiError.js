@@ -41,8 +41,8 @@ export function normalizeApiError(error) {
     typeof serverMessage === "string" && serverMessage
       ? serverMessage
       : error && error.message
-      ? error.message
-      : "Request failed";
+        ? error.message
+        : "Request failed";
 
   const normalized = new Error(message);
   normalized.__apiError = true;

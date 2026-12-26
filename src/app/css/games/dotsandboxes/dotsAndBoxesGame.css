@@ -7,7 +7,9 @@ h1 {
 .board {
   background: #dde1e7;
   margin-top: 95px;
-  box-shadow: inset -5px -5px 9px rgb(255 255 255 / 45%), inset 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    inset -5px -5px 9px rgb(255 255 255 / 45%),
+    inset 5px 5px 9px rgb(94 104 121 / 30%);
   border-radius: 20px;
   width: 400px;
   height: 400px;
@@ -20,7 +22,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -32,7 +36,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -45,7 +51,9 @@ h1 {
   height: 90px;
   width: 90px;
   margin: 15px;
-  box-shadow: -5px -5px 9px rgb(255 255 255 / 45%), 5px 5px 9px rgb(94 104 121 / 30%);
+  box-shadow:
+    -5px -5px 9px rgb(255 255 255 / 45%),
+    5px 5px 9px rgb(94 104 121 / 30%);
   border: none;
   font-size: 50px;
   cursor: pointer;
@@ -54,7 +62,6 @@ h1 {
 
 .X {
   color: red;
-  
 }
 .O {
   color: green;
@@ -96,47 +103,37 @@ li {
   background-color: black;
 }
 
-
-
 body {
   padding: 10px;
-  margin: 0;   
+  margin: 0;
   background-color: white;
   text-align: center;
 }
 
-
-.player1{
-margin: 0 auto;
-color: skyblue;
-font-weight: bolder;
-font-size: 20px;
-
+.player1 {
+  margin: 0 auto;
+  color: skyblue;
+  font-weight: bolder;
+  font-size: 20px;
 }
 
-.player2{
-margin: 0 auto;
+.player2 {
+  margin: 0 auto;
 
-color: salmon;
-font-weight: bolder;
-font-size: 20px;
+  color: salmon;
+  font-weight: bolder;
+  font-size: 20px;
 }
 
-
-
-
-
-
-.gridLocked{
+.gridLocked {
   pointer-events: none;
 }
 
-.gridUnlocked{
+.gridUnlocked {
   pointer-events: all;
 }
 
-
-.box{
+.box {
   width: 60px;
   height: 60px;
   position: absolute;
@@ -146,19 +143,18 @@ font-size: 20px;
   margin-top: -12px;
 }
 
-
-.dot{
+.dot {
   position: absolute;
   height: 15px;
   width: 15px;
   border-radius: 100%;
-  background-color: gray;		
+  background-color: gray;
   z-index: 1000;
   margin-left: -696px;
   margin-top: -12px;
 }
 
-.line{
+.line {
   position: absolute;
   background-color: whitesmoke;
   cursor: pointer;
@@ -172,39 +168,38 @@ font-size: 20px;
   font: inherit;
 }
 
-.lineColoredBlue{
+.lineColoredBlue {
   position: absolute;
-  background-color: blue;	
+  background-color: blue;
   cursor: pointer;
   z-index: 1;
   margin-left: -696px;
   margin-top: -12px;
 }
 
-.lineColoredRed{
+.lineColoredRed {
   position: absolute;
-  background-color: red;	
+  background-color: red;
   cursor: pointer;
   z-index: 1;
   margin-left: -696px;
   margin-top: -12px;
 }
 
-.lineh{
+.lineh {
   height: 5px;
   width: 60px;
 }
 
-.linev{
+.linev {
   height: 60px;
   width: 5px;
 }
 
-.line:hover{
+.line:hover {
   background-color: #373737;
 }
 
-.line-active{
+.line-active {
   background-color: #373737;
 }
-

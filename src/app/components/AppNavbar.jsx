@@ -9,7 +9,9 @@ const AppNavbar = () => {
   const navigate = useNavigate();
 
   const isLoggedIn = Boolean(user);
-  const isAdmin = Boolean(user?.authorities?.some((authority) => authority.authority === "ROLE_ADMIN"));
+  const isAdmin = Boolean(
+    user?.authorities?.some((authority) => authority.authority === "ROLE_ADMIN"),
+  );
 
   // Reactive sign-out: the context clears the user, so every mounted
   // component re-renders - no full page reload needed (FE-03).

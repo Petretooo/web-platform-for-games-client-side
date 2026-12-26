@@ -22,23 +22,23 @@ const ProfilePage = lazy(() => import("./app/pages/profile/ProfilePage"));
 const SignUpPage = lazy(() => import("./app/pages/auth/SignUpPage"));
 const AdminPage = lazy(() => import("./app/pages/admin/AdminPage"));
 const SignInPage = lazy(() => import("./app/pages/auth/SignInPage"));
-const HangmanSingleplayerGamePage = lazy(() =>
-  import("./app/pages/hangman/HangmanSingleplayerGamePage"),
+const HangmanSingleplayerGamePage = lazy(
+  () => import("./app/pages/hangman/HangmanSingleplayerGamePage"),
 );
 const WordPage = lazy(() => import("./app/pages/hangman/WordPage"));
 const HangmanHomePage = lazy(() => import("./app/pages/hangman/HangmanHomePage"));
 const RankPage = lazy(() => import("./app/pages/hangman/RankPage"));
 const ChatRoom = lazy(() => import("./app/components/ChatRoom"));
-const HangmanMultiplayerGamePage = lazy(() =>
-  import("./app/pages/hangman/HangmanMultiplayerGamePage"),
+const HangmanMultiplayerGamePage = lazy(
+  () => import("./app/pages/hangman/HangmanMultiplayerGamePage"),
 );
 const TicTacToeHomePage = lazy(() => import("./app/pages/tictactoe/TicTacToeHomePage"));
-const TicTacToeMultiplayerGamePage = lazy(() =>
-  import("./app/pages/tictactoe/TicTacToeMultiplayerGamePage"),
+const TicTacToeMultiplayerGamePage = lazy(
+  () => import("./app/pages/tictactoe/TicTacToeMultiplayerGamePage"),
 );
 const DotsAndBoxesHomePage = lazy(() => import("./app/pages/dotsandboxes/DotsAndBoxesHomePage"));
-const DotsAndBoxesMultiplayerGamePage = lazy(() =>
-  import("./app/pages/dotsandboxes/DotsAndBoxesMultiplayerGamePage"),
+const DotsAndBoxesMultiplayerGamePage = lazy(
+  () => import("./app/pages/dotsandboxes/DotsAndBoxesMultiplayerGamePage"),
 );
 const MultiplayerRoomPage = lazy(() => import("./app/pages/multiplayer/MultiplayerRoomPage"));
 

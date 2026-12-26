@@ -134,45 +134,45 @@ const WordPage = () => {
         <div className="row justify-content-center">
           <div className="col-auto">
             <table className="table table-striped table-hover">
-            <thead className="thead-light">
-              <tr>
-                <th>Word</th>
-                <th>Level</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {words &&
-                words.map((word) => (
-                  <tr key={word.wordId}>
-                    <td>{word.wordName}</td>
-                    <td>{word.levelDifficulty}</td>
-                    <td>
-                      <button
-                        className="deleteWordButton"
-                        onClick={() => handleDeleteWord(word.wordName)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-          <ul className="pagination pagination-lg">
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((nextPage) => (
-              <li key={nextPage} className="page-item">
-                <button
-                  className={`page-link ${nextPage === page ? "activePageButton" : ""}`}
-                  value={nextPage}
-                  onClick={() => handlePageChange(nextPage)}
-                  type="button"
-                  disabled={isPending}
-                >
-                  {nextPage}
-                </button>
-              </li>
-            ))}
+              <thead className="thead-light">
+                <tr>
+                  <th>Word</th>
+                  <th>Level</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {words &&
+                  words.map((word) => (
+                    <tr key={word.wordId}>
+                      <td>{word.wordName}</td>
+                      <td>{word.levelDifficulty}</td>
+                      <td>
+                        <button
+                          className="deleteWordButton"
+                          onClick={() => handleDeleteWord(word.wordName)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            <ul className="pagination pagination-lg">
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map((nextPage) => (
+                <li key={nextPage} className="page-item">
+                  <button
+                    className={`page-link ${nextPage === page ? "activePageButton" : ""}`}
+                    value={nextPage}
+                    onClick={() => handlePageChange(nextPage)}
+                    type="button"
+                    disabled={isPending}
+                  >
+                    {nextPage}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

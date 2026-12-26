@@ -68,7 +68,9 @@ describe("SignInPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
 
     expect(
-      await screen.findByText(/Can not signin successfully ! Please check username\/password again/),
+      await screen.findByText(
+        /Can not signin successfully ! Please check username\/password again/,
+      ),
     ).toBeInTheDocument();
   });
 

@@ -55,7 +55,9 @@ describe("AuthenticationService", () => {
   });
 
   test("register posts the sign-up form without storing a user", async () => {
-    apiClient.post.mockResolvedValue({ data: { message: "User alice is registered successfully!" } });
+    apiClient.post.mockResolvedValue({
+      data: { message: "User alice is registered successfully!" },
+    });
 
     await AuthenticationService.register("alice", "alice@example.com", "password123");
 

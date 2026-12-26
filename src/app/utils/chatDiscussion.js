@@ -25,12 +25,8 @@ export function applyChatDiscussion(previous, discussion) {
       // CHAT-04: messages carry a stable server id; skip any delta whose id is
       // already visible (reconnect replays, duplicate broadcasts) instead of
       // rendering it twice. Messages without an id always append.
-      const seenIds = new Set(
-        previous.map((chat) => chat.id).filter((id) => id != null),
-      );
-      const fresh = discussion.messages.filter(
-        (chat) => chat.id == null || !seenIds.has(chat.id),
-      );
+      const seenIds = new Set(previous.map((chat) => chat.id).filter((id) => id != null));
+      const fresh = discussion.messages.filter((chat) => chat.id == null || !seenIds.has(chat.id));
       return [...previous, ...fresh];
     }
     case "LEAVE":

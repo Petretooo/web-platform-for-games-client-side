@@ -242,47 +242,47 @@ const HangmanMultiplayerGamePage = () => {
         <div>
           {user && (
             <Container>
-            <Row>
-              <Col>
-                <Row className="rowLetters">
-                  <h3 className="usedLetters">Used letters: {usedLetters}</h3>
-                  <h3>Number tries remaining: {game.numberTries}</h3>
-                </Row>
-                <Row className="rowAlphabet">
-                  <div>
-                    {alphabet.map((letter) => (
-                      <button
-                        disabled={disableAlphabet || isGuessing}
-                        onClick={() => submitGuess(letter)}
-                        key={letter}
-                        className="alphabet-buttons"
-                        type="button"
-                      >
-                        {letter}
-                      </button>
-                    ))}
-                  </div>
-                </Row>
-              </Col>
-              {game.hiddenWord && (
+              <Row>
                 <Col>
-                  <Row className="rowWord">
-                    <h2 id="titleId" style={{ textAlign: "center" }}>
-                      Hangman Game
-                    </h2>
-                    <h3 className="hiddenWord" style={{ textAlign: "center" }}>
-                      {game.hiddenWord.split("").join(" ")}
-                    </h3>
+                  <Row className="rowLetters">
+                    <h3 className="usedLetters">Used letters: {usedLetters}</h3>
+                    <h3>Number tries remaining: {game.numberTries}</h3>
                   </Row>
-                  <Row className="rowImage">
-                    <img className="imageGameRow" src={hangmanImage} alt="hangman" />
+                  <Row className="rowAlphabet">
+                    <div>
+                      {alphabet.map((letter) => (
+                        <button
+                          disabled={disableAlphabet || isGuessing}
+                          onClick={() => submitGuess(letter)}
+                          key={letter}
+                          className="alphabet-buttons"
+                          type="button"
+                        >
+                          {letter}
+                        </button>
+                      ))}
+                    </div>
                   </Row>
                 </Col>
-              )}
-              <button className="chatButtonShow" type="button" onClick={() => setChatPopup(true)}>
-                Chat
-              </button>
-            </Row>
+                {game.hiddenWord && (
+                  <Col>
+                    <Row className="rowWord">
+                      <h2 id="titleId" style={{ textAlign: "center" }}>
+                        Hangman Game
+                      </h2>
+                      <h3 className="hiddenWord" style={{ textAlign: "center" }}>
+                        {game.hiddenWord.split("").join(" ")}
+                      </h3>
+                    </Row>
+                    <Row className="rowImage">
+                      <img className="imageGameRow" src={hangmanImage} alt="hangman" />
+                    </Row>
+                  </Col>
+                )}
+                <button className="chatButtonShow" type="button" onClick={() => setChatPopup(true)}>
+                  Chat
+                </button>
+              </Row>
             </Container>
           )}
         </div>

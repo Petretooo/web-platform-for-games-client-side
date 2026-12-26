@@ -21,8 +21,7 @@ export const gameHomeRoute = (gameKey) => `/${gameKey}`;
 
 export const multiplayerRoute = (gameKey) => `/${gameKey}/multiplayer`;
 
-export const multiplayerRoomRoute = (gameKey, roomId) =>
-  `/${gameKey}/multiplayer/room/${roomId}`;
+export const multiplayerRoomRoute = (gameKey, roomId) => `/${gameKey}/multiplayer/room/${roomId}`;
 
 export const gameRoute = (gameId) => `/games/${gameId}`;
 

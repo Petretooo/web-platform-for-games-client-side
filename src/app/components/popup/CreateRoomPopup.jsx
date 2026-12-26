@@ -15,7 +15,12 @@ import "../../css/components/popup.css";
  *   onRoomCreated?: (room: object) => void,
  * }} props
  */
-const CreateRoomPopup = ({ game, showCreateRoomPopup = false, setShowCreateRoomPopup, onRoomCreated }) => {
+const CreateRoomPopup = ({
+  game,
+  showCreateRoomPopup = false,
+  setShowCreateRoomPopup,
+  onRoomCreated,
+}) => {
   const [gameRoomName, setGameRoomName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
