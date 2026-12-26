@@ -8,6 +8,7 @@ const mockSend = vi.fn();
 const mockGetRoomGame = vi.fn();
 const mockGetAlphabet = vi.fn();
 const mockGetUsedLetters = vi.fn();
+const mockGetRoomById = vi.fn();
 const mockSubmitMove = vi.fn();
 
 let capturedOnConnected;
@@ -37,6 +38,7 @@ vi.mock("../../hooks/useStompConnection", () => ({
         subscribeHandler = handler;
       },
       connected: true,
+      status: "connected",
     };
   },
 }));
@@ -50,6 +52,7 @@ vi.mock("../../config/games", () => ({
         getRoomGame: (...args) => mockGetRoomGame(...args),
         getAlphabet: (...args) => mockGetAlphabet(...args),
         getUsedLetters: (...args) => mockGetUsedLetters(...args),
+        getRoomById: (...args) => mockGetRoomById(...args),
         submitMove: (...args) => mockSubmitMove(...args),
       },
     },
@@ -76,6 +79,7 @@ beforeEach(() => {
   mockGetRoomGame.mockResolvedValue(game(5));
   mockGetAlphabet.mockResolvedValue(["A", "B", "C"]);
   mockGetUsedLetters.mockResolvedValue([]);
+  mockGetRoomById.mockResolvedValue(null);
   mockSubmitMove.mockResolvedValue({});
 });
 
@@ -111,6 +115,9 @@ test("GAME-14: a versioned broadcast becomes the expectedVersion of the next gue
   await screen.findByText("Number tries remaining: 5");
 
   receive({ userOutOfTriesId: "someone-else", gameVersion: 6 });
+  // RT-03: the broadcast triggers a resync; let it settle before guessing.
+  await waitFor(() => expect(mockGetRoomGame).toHaveBeenCalledTimes(3));
+  await act(async () => {});
 
   fireEvent.click(screen.getByRole("button", { name: "A" }));
 
@@ -153,9 +160,63 @@ test("FE-06: a double-click while a guess is in flight sends only one guess", as
   );
 });
 
+test("RT-03: connecting restores the authoritative snapshot", async () => {
+  mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(3));
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  await screen.findByText("Number tries remaining: 5");
+
+  act(() => capturedOnConnected());
+
+  expect(await screen.findByText("Number tries remaining: 3")).toBeInTheDocument();
+  expect(mockGetRoomGame).toHaveBeenCalledTimes(2);
+});
+
+test("RT-03: a stale broadcast does not roll the UI backward", async () => {
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  act(() => capturedOnConnected());
+  await screen.findByText("Number tries remaining: 5");
+
+  receive({ userOutOfTriesId: "someone-else", gameVersion: 6 });
+  await waitFor(() => expect(mockGetRoomGame).toHaveBeenCalledTimes(3));
+
+  // An older frame arriving late must be dropped, not applied: the tracked
+  // version stays 6, so the next guess still plays against version 6.
+  receive({ userOutOfTriesId: "someone-else", gameVersion: 3 });
+  await waitFor(() => expect(mockGetRoomGame).toHaveBeenCalledTimes(4));
+  await act(async () => {});
+
+  fireEvent.click(screen.getByRole("button", { name: "A" }));
+  await waitFor(() =>
+    expect(mockSend).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ status: "MESSAGE", message: "A", expectedVersion: 6 }),
+    ),
+  );
+});
+
+test("RT-03: a guess is blocked while a resync snapshot is in flight", async () => {
+  render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
+  await screen.findByText("Number tries remaining: 5");
+
+  let resolveSnapshot;
+  mockGetRoomGame.mockImplementation(
+    () => new Promise((resolve) => { resolveSnapshot = resolve; }),
+  );
+  act(() => capturedOnConnected());
+
+  fireEvent.click(screen.getByRole("button", { name: "A" }));
+  expect(mockSubmitMove).not.toHaveBeenCalled();
+
+  await act(async () => {
+    resolveSnapshot(game(5));
+  });
+  await waitFor(() => expect(mockGetRoomGame).toHaveBeenCalledTimes(2));
+});
+
 test("FE-06: a WS broadcast refreshes the canonical snapshot", async () => {
-  mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(4));
-  mockGetUsedLetters.mockResolvedValueOnce([]).mockResolvedValueOnce(["B"]);
+  // Mount load, RT-03 connect resync, then the broadcast-triggered refresh.
+  mockGetRoomGame.mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(5)).mockResolvedValueOnce(game(4));
+  mockGetUsedLetters.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce(["B"]);
   render(<AuthProvider><HangmanMultiplayerGamePage /></AuthProvider>);
   act(() => capturedOnConnected());
   await screen.findByText("Number tries remaining: 5");

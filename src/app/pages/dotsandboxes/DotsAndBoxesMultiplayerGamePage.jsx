@@ -11,7 +11,7 @@ import { gameMessageDestination, gameTopicDestination } from "../../constants/we
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
-import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
+import { isStaleBroadcast, moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import LoadingState from "../../components/LoadingState";
 import ErrorState from "../../components/ErrorState";
 import { DotsBoard } from "../../components/dots/DotsBoard";
@@ -30,19 +30,30 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   const [board, setBoard] = useState(null);
   const [loadError, setLoadError] = useState("");
   const hasLoadedRef = useRef(false);
-  // GAME-14: last authoritative room version seen in a broadcast.
+  // GAME-14: last authoritative room version seen in a broadcast or snapshot.
   const versionRef = useRef(null);
+  // RT-03: moves are blocked while a resync snapshot is in flight.
+  const resyncInFlightRef = useRef(false);
   const { user } = useAuth();
   const params = useParams();
-  const { send, subscribe } = useStompConnection(game.wsPath, {
+  const { send, subscribe, status } = useStompConnection(game.wsPath, {
     onConnected: () => {
       subscribe(gameTopicDestination(game.key, params.roomId), handleBroadcast);
       joinRoom();
+      // RT-03: every (re)connect restores the authoritative board, so a
+      // reload mid-game recovers the position instead of waiting for the
+      // next broadcast.
+      loadRoomGame();
     },
   });
 
   const sendMove = useCallback(
     (position) => {
+      // RT-03: never submit while disconnected or while a resync snapshot
+      // is in flight — the move would be played against a stale board.
+      if (status !== "connected" || resyncInFlightRef.current) {
+        return;
+      }
       const currentUser = AuthenticationService.getCurrentUser();
       send(gameMessageDestination(game.key, params.roomId), {
         senderId: currentUser.userId,
@@ -51,7 +62,7 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         ...moveCommandFields(versionRef.current),
       });
     },
-    [params.roomId, send],
+    [params.roomId, send, status],
   );
 
   const handleEdgeSelect = useCallback(
@@ -79,9 +90,20 @@ const DotsAndBoxesMultiplayerGamePage = () => {
 
   const loadRoomGame = useCallback(() => {
     setLoadError("");
+    resyncInFlightRef.current = true;
     game.roomService
       .getRoomGame(params.roomId)
       .then((gameDetails) => {
+        // RT-03: a snapshot older than the version already applied must
+        // not roll the board backward.
+        if (
+          Number.isInteger(gameDetails?.gameVersion) &&
+          Number.isInteger(versionRef.current) &&
+          gameDetails.gameVersion < versionRef.current
+        ) {
+          return;
+        }
+        versionRef.current = versionFromBroadcast(gameDetails, versionRef.current);
         setBoard(null);
         applyGameDetails(gameDetails);
         hasLoadedRef.current = true;
@@ -92,6 +114,9 @@ const DotsAndBoxesMultiplayerGamePage = () => {
         if (!hasLoadedRef.current) {
           setLoadError(errorMessage(err, "Could not load the game."));
         }
+      })
+      .finally(() => {
+        resyncInFlightRef.current = false;
       });
   }, [params.roomId, applyGameDetails]);
 
@@ -100,6 +125,10 @@ const DotsAndBoxesMultiplayerGamePage = () => {
   }, [loadRoomGame]);
 
   const applyBroadcast = (broadcast) => {
+    // RT-03: a stale or duplicate broadcast must not roll the board backward.
+    if (isStaleBroadcast(broadcast, versionRef.current)) {
+      return;
+    }
     // GAME-14: adopt the authoritative version (also on rejections, which
     // carry the current version as resync metadata).
     versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
@@ -148,6 +177,10 @@ const DotsAndBoxesMultiplayerGamePage = () => {
       return;
     }
     if (broadcast.gameDetails === null || broadcast.gameDetails === undefined) {
+      // RT-03: never let a stale acknowledgement roll the tracked version back.
+      if (isStaleBroadcast(broadcast, versionRef.current)) {
+        return;
+      }
       versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
       if (broadcast.senderId === currentUser.userId) {
         setDisableBoard(false);

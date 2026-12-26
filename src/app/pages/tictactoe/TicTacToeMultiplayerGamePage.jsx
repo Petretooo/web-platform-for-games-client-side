@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Container, Row, Col } from "reactstrap";
 import Board from "./Board";
@@ -12,10 +12,17 @@ import { gameMessageDestination, gameTopicDestination } from "../../constants/we
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome, isTerminalOutcome } from "../../utils/gameOutcome";
-import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
+import { isStaleBroadcast, moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import "../../css/games/tictactoe/tictactoeGame.css";
 
 const game = GAMES.tictactoe;
+
+// The server's board string uses '.' for an empty cell; the Board renders
+// null for empty squares.
+const squaresFromBoard = (board) =>
+  typeof board === "string" && board.length === 9
+    ? board.split("").map((cell) => (cell === "." ? null : cell))
+    : null;
 
 const TicTacToeMultiplayerGamePage = () => {
   const [squares, setSquares] = useState(Array(9).fill(null));
@@ -23,17 +30,89 @@ const TicTacToeMultiplayerGamePage = () => {
   const [winnerPopup, setWinnerPopup] = useState(false);
   const [loserPopup, setLoserPopup] = useState(false);
   const [drawPopup, setDrawPopup] = useState(false);
-  // GAME-14: last authoritative game version seen in a broadcast.
+  // GAME-14: last authoritative game version seen in a broadcast or snapshot.
   const versionRef = useRef(null);
+  // RT-03: a snapshot fetch superseded by a newer one is discarded, and
+  // moves are blocked while a resync is in flight.
+  const snapshotGenerationRef = useRef(0);
+  const resyncInFlightRef = useRef(false);
 
   const { user } = useAuth();
   const params = useParams();
-  const { send, subscribe } = useStompConnection(game.wsPath, {
+  const { send, subscribe, status } = useStompConnection(game.wsPath, {
     onConnected: () => {
       subscribe(gameTopicDestination(game.key, params.roomId), handleBroadcast);
       joinRoom();
+      // RT-03: every (re)connect restores the authoritative snapshot, so a
+      // reload mid-game recovers board, turn and result instead of waiting
+      // for the next broadcast.
+      resyncSnapshot();
     },
   });
+
+  // RT-03: fetch the server-side board and adopt it only when it is not
+  // older than the version already applied, so a slow snapshot can never
+  // roll the UI backward.
+  const resyncSnapshot = useCallback(() => {
+    const generation = ++snapshotGenerationRef.current;
+    resyncInFlightRef.current = true;
+    const currentUser = AuthenticationService.getCurrentUser();
+    const roomService = game.roomService;
+    const snapshotPromise = roomService.getRoomGame(params.roomId);
+    const roomPromise =
+      typeof roomService.getRoomById === "function"
+        ? roomService.getRoomById(params.roomId).catch(() => null)
+        : Promise.resolve(null);
+    Promise.all([snapshotPromise, roomPromise])
+      .then(([snapshot, room]) => {
+        if (generation !== snapshotGenerationRef.current) {
+          return;
+        }
+        const nextSquares = squaresFromBoard(snapshot?.board);
+        if (!nextSquares) {
+          return;
+        }
+        if (
+          Number.isInteger(snapshot.gameVersion) &&
+          Number.isInteger(versionRef.current) &&
+          snapshot.gameVersion < versionRef.current
+        ) {
+          return;
+        }
+        versionRef.current = versionFromBroadcast(snapshot, versionRef.current);
+        setSquares(nextSquares);
+        if (snapshot.winnerUsername) {
+          setWinnerPopup(snapshot.winnerUsername === currentUser.username);
+          setLoserPopup(snapshot.winnerUsername !== currentUser.username);
+          setDrawPopup(false);
+          setDisableBoard(true);
+          return;
+        }
+        if (nextSquares.every((cell) => cell !== null)) {
+          setDrawPopup(true);
+          setWinnerPopup(false);
+          setLoserPopup(false);
+          setDisableBoard(true);
+          return;
+        }
+        // Turn is derived from the board, as on the server: X (the first
+        // player) starts and turns alternate. Without the room's slot
+        // mapping the turn is unknown, so stay disabled until a broadcast
+        // arrives.
+        const xCount = nextSquares.filter((cell) => cell === "X").length;
+        const oCount = nextSquares.filter((cell) => cell === "O").length;
+        const expectedUserId = xCount === oCount ? room?.firstUser : room?.secondUser;
+        setDisableBoard(expectedUserId !== currentUser.userId);
+      })
+      .catch(() => {
+        // Keep the last good board; the next broadcast or reconnect retries.
+      })
+      .finally(() => {
+        if (generation === snapshotGenerationRef.current) {
+          resyncInFlightRef.current = false;
+        }
+      });
+  }, [params.roomId]);
 
   const applyBroadcast = (broadcast) => {
     // GAME-14: adopt the authoritative version (also on rejections, which
@@ -81,6 +160,10 @@ const TicTacToeMultiplayerGamePage = () => {
     if (!broadcast) {
       return;
     }
+    // RT-03: a stale or duplicate broadcast must not roll the UI backward.
+    if (isStaleBroadcast(broadcast, versionRef.current)) {
+      return;
+    }
     if (broadcast.squares === null || broadcast.squares === undefined) {
       versionRef.current = versionFromBroadcast(broadcast, versionRef.current);
       if (broadcast.senderId === currentUser.userId) {
@@ -94,6 +177,11 @@ const TicTacToeMultiplayerGamePage = () => {
   };
 
   const sendMove = (position) => {
+    // RT-03: never submit while disconnected or while a resync snapshot is
+    // in flight — the move would be played against a stale board.
+    if (status !== "connected" || resyncInFlightRef.current) {
+      return;
+    }
     // Read the current user fresh, as joinRoom does, instead of relying on
     // the `user` state captured at mount.
     const currentUser = AuthenticationService.getCurrentUser();

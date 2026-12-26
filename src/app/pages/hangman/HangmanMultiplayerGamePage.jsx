@@ -21,7 +21,7 @@ import GameStatsService from "../../services/GameStatsService";
 import AuthenticationService from "../../services/AuthenticationService";
 import { useAuth } from "../../context/AuthContext";
 import { deriveGameOutcome } from "../../utils/gameOutcome";
-import { moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
+import { isStaleBroadcast, moveCommandFields, versionFromBroadcast } from "../../utils/moveCommand";
 import ResultPopup from "../../components/popup/ResultPopup";
 import ChatPopup from "../../components/popup/ChatPopup";
 import LoadingState from "../../components/LoadingState";
@@ -48,13 +48,19 @@ const HangmanMultiplayerGamePage = () => {
   const hasLoadedRef = useRef(false);
   const guessInFlightRef = useRef(false);
   const snapshotGenerationRef = useRef(0);
-  // GAME-14: last authoritative room version seen in a broadcast.
+  // GAME-14: last authoritative room version seen in a broadcast or snapshot.
   const versionRef = useRef(null);
+  // RT-03: guesses are blocked while a resync snapshot is in flight.
+  const resyncInFlightRef = useRef(false);
   const params = useParams();
-  const { send, subscribe } = useStompConnection(hangmanConfig.wsPath, {
+  const { send, subscribe, status } = useStompConnection(hangmanConfig.wsPath, {
     onConnected: () => {
       subscribe(gameTopicDestination(hangmanConfig.key, params.roomId), handleBroadcast);
       joinRoom();
+      // RT-03: every (re)connect restores the authoritative snapshot, so a
+      // reload mid-game recovers board, tries and result instead of waiting
+      // for the next broadcast.
+      refreshSnapshot();
     },
   });
 
@@ -87,16 +93,31 @@ const HangmanMultiplayerGamePage = () => {
   // superseded by a newer one is discarded instead of overwriting it.
   const refreshSnapshot = useCallback(async () => {
     const generation = ++snapshotGenerationRef.current;
+    resyncInFlightRef.current = true;
     const currentUser = AuthenticationService.getCurrentUser();
     const roomId = params.roomId;
     try {
-      const [fetchedGame, fetchedAlphabet, fetchedUsedLetters] = await Promise.all([
+      // RT-03: the room info carries the authoritative gameVersion (the
+      // per-player game DTO does not); adopt it so stale broadcasts and
+      // guesses are guarded after a reconnect.
+      const roomInfoPromise =
+        typeof hangmanConfig.roomService.getRoomById === "function"
+          ? hangmanConfig.roomService.getRoomById(roomId).catch(() => null)
+          : Promise.resolve(null);
+      const [fetchedGame, fetchedAlphabet, fetchedUsedLetters, roomInfo] = await Promise.all([
         hangmanConfig.roomService.getRoomGame(roomId, currentUser.username),
         hangmanConfig.roomService.getAlphabet(roomId, currentUser.username),
         hangmanConfig.roomService.getUsedLetters(roomId, currentUser.username),
+        roomInfoPromise,
       ]);
       if (generation !== snapshotGenerationRef.current) {
         return;
+      }
+      if (
+        Number.isInteger(roomInfo?.gameVersion) &&
+        (versionRef.current === null || roomInfo.gameVersion >= versionRef.current)
+      ) {
+        versionRef.current = roomInfo.gameVersion;
       }
       setGame(fetchedGame);
       setAlphabet(fetchedAlphabet);
@@ -114,6 +135,10 @@ const HangmanMultiplayerGamePage = () => {
       if (!hasLoadedRef.current) {
         setLoadError(errorMessage(err, "Could not load the game."));
       }
+    } finally {
+      if (generation === snapshotGenerationRef.current) {
+        resyncInFlightRef.current = false;
+      }
     }
   }, [params.roomId, applyGameResult]);
 
@@ -126,6 +151,11 @@ const HangmanMultiplayerGamePage = () => {
   // then the display is refreshed from the canonical snapshot. A second click
   // while a guess is in flight is ignored, and a failed REST call sends no WS.
   const submitGuess = async (letter) => {
+    // RT-03: never submit while disconnected or while a resync snapshot is
+    // in flight — the guess would be played against a stale board.
+    if (status !== "connected" || resyncInFlightRef.current) {
+      return;
+    }
     if (guessInFlightRef.current) {
       return;
     }
@@ -147,6 +177,10 @@ const HangmanMultiplayerGamePage = () => {
   };
 
   const applyBroadcast = (broadcast) => {
+    // RT-03: a stale or duplicate broadcast must not roll the UI backward.
+    if (isStaleBroadcast(broadcast, versionRef.current)) {
+      return;
+    }
     // GAME-14: adopt the authoritative version (also on rejections, which
     // carry the current version as resync metadata).
     versionRef.current = versionFromBroadcast(broadcast, versionRef.current);

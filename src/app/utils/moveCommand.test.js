@@ -1,4 +1,4 @@
-import { moveCommandFields, newMoveId, versionFromBroadcast } from "./moveCommand";
+import { isStaleBroadcast, moveCommandFields, newMoveId, versionFromBroadcast } from "./moveCommand";
 
 describe("moveCommand (GAME-14)", () => {
   test("newMoveId generates unique ids", () => {
@@ -25,5 +25,14 @@ describe("moveCommand (GAME-14)", () => {
     expect(versionFromBroadcast({}, 3)).toBe(3);
     expect(versionFromBroadcast({ gameVersion: "7" }, 3)).toBe(3);
     expect(versionFromBroadcast(null, 3)).toBe(3);
+  });
+
+  test("isStaleBroadcast flags only versions older than the tracked one (RT-03)", () => {
+    expect(isStaleBroadcast({ gameVersion: 2 }, 5)).toBe(true);
+    expect(isStaleBroadcast({ gameVersion: 5 }, 5)).toBe(false);
+    expect(isStaleBroadcast({ gameVersion: 6 }, 5)).toBe(false);
+    expect(isStaleBroadcast({ gameVersion: 2 }, null)).toBe(false);
+    expect(isStaleBroadcast({}, 5)).toBe(false);
+    expect(isStaleBroadcast(null, 5)).toBe(false);
   });
 });

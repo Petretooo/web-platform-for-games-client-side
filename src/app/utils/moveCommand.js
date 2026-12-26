@@ -47,3 +47,22 @@ export const moveCommandFields = (expectedVersion) => ({
  */
 export const versionFromBroadcast = (broadcast, currentVersion) =>
   broadcast && Number.isInteger(broadcast.gameVersion) ? broadcast.gameVersion : currentVersion;
+
+/**
+ * Whether a broadcast is older than the authoritative version already
+ * applied (RT-03). A missing, duplicate or out-of-order frame must never
+ * roll the UI backward, so pages drop stale broadcasts entirely instead of
+ * applying them. Broadcasts without an integer `gameVersion` (e.g. the
+ * JOIN acknowledgement) are never stale.
+ *
+ * @param {object} broadcast the parsed broadcast payload
+ * @param {number|null} currentVersion the version tracked so far
+ * @returns {boolean} true when the broadcast predates the tracked version
+ */
+export const isStaleBroadcast = (broadcast, currentVersion) =>
+  Boolean(
+    broadcast &&
+      Number.isInteger(broadcast.gameVersion) &&
+      Number.isInteger(currentVersion) &&
+      broadcast.gameVersion < currentVersion,
+  );

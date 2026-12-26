@@ -7,10 +7,11 @@
 //
 // Version 1 keeps the existing wire shapes: payloads are bare DTOs, not
 // wrapped in an envelope. The `version`, `sequence` and `actor` fields are
-// reserved for the envelope RT-03 will introduce on reconnect; until then
-// they are optional, unknown fields are ignored, and a payload carrying a
-// `version` other than STOMP_PROTOCOL_VERSION is dropped by
-// parseBroadcast instead of being applied.
+// reserved for a future envelope; until then they are optional, unknown
+// fields are ignored, and a payload carrying a `version` other than
+// STOMP_PROTOCOL_VERSION is dropped by parseBroadcast instead of being
+// applied. RT-03 restores state on reconnect via REST snapshots guarded by
+// the GAME-14 `gameVersion`, not via an envelope.
 
 export const STOMP_PROTOCOL_VERSION = 1;
 
